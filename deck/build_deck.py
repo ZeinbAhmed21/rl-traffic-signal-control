@@ -169,10 +169,12 @@ def build():
         "Multi-agent reinforcement learning and explainable AI on a 2 x 2 SUMO grid",
         size=19, color=DIM, spacing=1.2)
     rule(s, 5.25, color=HAIR)
-    txt(s, M, 5.45, 5.6, 1.2,
-        "Zeinab Ahmed  ·  931230127\nFaculty of Computers and Information, Helwan National University",
+    txt(s, M, 5.45, 6.4, 1.2,
+        "Faculty of Computers and Information, Helwan National University\n"
+        "Reinforcement Learning course project",
         size=14, color=INK, spacing=1.3)
-    txt(s, M, 6.55, 5.6, 0.4, "Final report, Phase 2 and Phase 3", size=12, color=DIM)
+    txt(s, M, 6.55, 6.4, 0.4, "Final report, Phase 2 and Phase 3  ·  December 2026",
+        size=12, color=DIM)
     txt(s, W - M - 3.6, 5.45, 3.6, 1.2,
         "SUMO 1.29  ·  900 s episodes\nPPO and DQN, five seeds", size=12, color=DIM,
         align=PP_ALIGN.RIGHT, spacing=1.3)
