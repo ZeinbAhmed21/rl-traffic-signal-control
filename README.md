@@ -211,9 +211,30 @@ the low demand level is as high as at the heavy one.
 
 ![simulation](docs/simulation.png)
 
+## PPO results
+
+One shared policy across the four junctions, trained on the moderate profile for 110 episodes and
+then evaluated unchanged on all four profiles, with the same demand seed as the baseline:
+
+| Profile | Waiting time [s/veh] fixed | PPO | change | Queue [veh/lane] fixed | PPO | Throughput [veh/h] fixed | PPO | Travel time [s] fixed | PPO |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+**Seed 42**
+
+| low | 82.5 | 44.5 | -46% | 0.32 | 0.17 | 486 | 462 | 184.9 | 147.7 |
+
+Waiting time falls in every profile on both seeds, by 34% to 42%. Queue length and travel time fall
+with it; throughput stays level. Full tables for seeds 42 and 43, the training curve and the
+reproduction commands are in [docs/results-ppo.md](docs/results-ppo.md).
+
+```bash
+python -m rltsc.train --profile moderate --episodes 110      # about four minutes
+python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
 ## Repository status
 
-The simulation environment is in place: network, signal programs, demand profiles,
-the TraCI environment, the fixed-time baseline and the measurement runner. Next come
-the learned controllers (PPO, then DQN), the comparison against the baseline, the
-feature attribution analysis and the report.
+The simulation environment, the fixed-time baseline and the PPO controller are in place.
+Next come the DQN controller, the comparison, the feature attribution analysis and the
+report.
