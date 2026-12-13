@@ -51,6 +51,23 @@ constant in every state. The reading the evidence supports is that on this grid 
 cycle is close to the best available policy, so there is little state-dependent advantage to find.
 The numbers below are correct; the interpretation has to include those two pages.
 
+## The interactive replay page
+
+[`gui/index.html`](gui/index.html) is a working page, not a figure: it replays one recorded episode
+for the fixed-time plan, PPO and DQN side by side. The same vehicles run on three plates, with
+play/pause, a scrubber and keyboard control, live waiting time per vehicle and queue per junction on
+each plate, and a panel that explains four decisions the PPO policy actually took, with the
+integrated-gradients attribution behind each one. It is one self-contained file: no libraries, no
+network requests, and every number on it comes from a real SUMO episode recorded into
+`gui/data.json`.
+
+```
+python gui/build_page.py && python -m http.server 8000 --directory gui
+```
+
+Then open http://localhost:8000/index.html. The page is committed, so it also opens by
+double-clicking `gui/index.html`; the command above rebuilds it from the recorded data and serves it.
+
 ## Evaluation plan
 
 Learned control is compared with a fixed-time schedule under identical network layouts, demand profiles, and evaluation seeds. The scenarios cover low, moderate, heavy, and directionally asymmetric traffic.
@@ -342,5 +359,6 @@ python scripts/ablation_check.py
 The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods, both
 explainability methods and the second attempt with a realistic minimum green and a switching cost are
 in place. The learned policies are the minimum legal cycle rather than adaptive controllers, in both
-attempts, which is documented in docs/what-the-policy-learned.md and docs/results-v2.md. Still to
-come: a demo recording and the implementation report.
+attempts, which is documented in docs/what-the-policy-learned.md and docs/results-v2.md. The
+implementation report, the supporting pages, the demonstration recordings and the interactive replay
+page are all in the repository as well, and the work is merged into `main`.

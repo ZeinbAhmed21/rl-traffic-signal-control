@@ -290,6 +290,7 @@ python scripts/ablation_check.py                          # the ablation check
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
 python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
+python gui/build_page.py && python -m http.server 8000 --directory gui   # the replay page
 ```
 
 ## 11. Where everything lives
@@ -301,7 +302,25 @@ python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --swit
 | `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, frame capture |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
 | `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
+| `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `runs/` | generated per-episode output, not tracked |
+
+**The interactive page.** `gui/index.html` replays one recorded episode for the three controllers side
+by side: the same vehicles on the same demand pattern, one plate each for the fixed-time plan, PPO and
+DQN, with play, pause, a scrubber and keyboard control. Each plate carries the network as it was
+recorded, the stage each junction is serving and the queue on its approaches, and two live figures:
+waiting time per vehicle present and vehicles queued per junction. Below the plates, four decisions the
+PPO policy actually took are shown with the integrated-gradients attribution of the eight largest
+observation entries for each. The page is one self-contained file with no libraries and no network
+requests, and every number on it comes from a real recorded episode, not from the display code. To
+open it:
+
+```bash
+python gui/build_page.py && python -m http.server 8000 --directory gui
+```
+
+then open http://localhost:8000/index.html. The built page is committed, so it also opens directly
+from the repository.
 
 ## 12. Where the implementation stands, and what is left
 
@@ -324,18 +343,16 @@ reading the rest of the report.
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
 | Written report and five supporting pages | built |
+| Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 
 **Not done, in the order it costs marks.**
 
-1. The work is on a branch with pull requests open; nothing is on `main` yet. The repository the
-   course sees is therefore empty of this work until the merge decision is taken.
-2. No submission has been made anywhere, and the course form has not been filled in.
-3. The team is four names in the Phase 1 submission where the brief asks for six.
-4. The Phase 2 deliverables are not yet assembled in a Drive folder for the course: report,
-   presentation, demo, code archive.
-5. The written roles-and-responsibilities statement for the four agents is thin: the report explains
+1. The team is four names in the Phase 1 submission where the brief asks for six.
+2. The written roles-and-responsibilities statement for the four agents is thin: the report explains
    what each agent does mechanically, not who was responsible for what in the team.
-6. A presentation deck does not exist yet.
+3. A presentation deck does not exist yet.
+4. The course submission form is filled in by the author, not by the repository, so nothing here can
+   stand in for it.
 
 **What would strengthen the result rather than pad it.** A third seed set on the first comparison,
 and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the
