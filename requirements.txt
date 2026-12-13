@@ -1,0 +1,8 @@
+# SUMO simulation and its Python client. eclipse-sumo ships the binaries,
+# sumolib and the TraCI server, so no system-wide SUMO installation is needed.
+eclipse-sumo==1.29.0
+traci==1.29.0
+sumolib==1.29.0
+
+# Used by scripts/plot_network.py to draw the network layout.
+matplotlib==3.10.9
