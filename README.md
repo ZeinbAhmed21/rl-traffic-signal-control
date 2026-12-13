@@ -261,8 +261,33 @@ python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```
 
+## Evaluation
+
+### Method 1: paired multi-seed comparison
+
+Every controller on every profile over five seeds, paired by seed so the traffic is identical, with the
+mean and the spread instead of a single number (waiting time, s per vehicle):
+
+| Profile | fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 43.6 ± 1.7 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 44.6 ± 2.4 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 66.9 ± 18.8 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 52.0 ± 2.9 |
+
+Both learned controllers beat the fixed plan everywhere by 30 to 50 s per vehicle, far more than the
+seed spread. PPO and DQN are level on low, moderate and heavy demand; on asymmetric demand DQN leads
+by 5.1 s (paired t = 3.19). Full tables, all four metrics and the reasoning are in
+[docs/evaluation-comparison.md](docs/evaluation-comparison.md).
+
+```bash
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
+```
+
+![comparison](docs/comparison.png)
+
 ## Repository status
 
-The simulation environment, the fixed-time baseline, the PPO controller and the DQN controller are
-in place, with the three-way comparison. Next come the second evaluation method, the feature
+The environment, the fixed-time baseline, the PPO and DQN controllers and the paired multi-seed
+comparison are in place. Still to come: the coordination ablation (evaluation method 2), the feature
 attribution analysis and the report.
