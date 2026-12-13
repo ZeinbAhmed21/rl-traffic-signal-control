@@ -52,7 +52,14 @@ def main(argv=None) -> int:
         max_green=args.max_green,
         gui=args.gui,
     )
-    if args.controller == "ppo":
+    if args.controller == "dqn":
+        from .dqn import DqnController
+
+        if not args.checkpoint:
+            print("--controller dqn needs --checkpoint", file=sys.stderr)
+            return 2
+        controller = DqnController(args.checkpoint)
+    elif args.controller == "ppo":
         from .policy import PpoController
 
         if not args.checkpoint:
