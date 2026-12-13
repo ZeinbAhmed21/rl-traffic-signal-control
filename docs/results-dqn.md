@@ -43,13 +43,26 @@ and measured over the last 600 s.
 
 ## What the numbers say
 
-DQN reaches about the same waiting time as PPO at low, moderate and asymmetric demand, and beats it
-slightly on the asymmetric profile. At heavy demand it is clearly worse: 73.9 s against 57.0 s for
-PPO, with a longer queue. That is a real difference, not noise: the heavy profile is where
-coordination between neighbouring junctions matters most, and DQN was trained for 100 episodes
-against PPO's 110 on a smaller effective sample budget.
+Averaged over the two seeds:
 
-Both learned controllers beat the fixed-time plan on every profile and both seeds.
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 78.8 | 43.0 | 44.1 |
+| moderate | 76.1 | 47.7 | 45.1 |
+| heavy | 90.1 | 56.8 | 64.5 |
+| asymmetric | 93.5 | 61.3 | 54.7 |
+
+Both learned controllers beat the fixed-time plan in every profile and on both seeds. Which of the
+two learned controllers is better is **not** settled by these runs: at seed 42 DQN is clearly worse
+at heavy demand (73.9 s against 57.0 s), while at seed 43 it is slightly better there (55.2 s
+against 56.6 s) and better at asymmetric demand. So the heavy-demand gap that looked like a real
+weakness of DQN is inside the seed-to-seed variation, and two seeds are not enough to rank the two
+algorithms. Ranking them properly needs several seeds per profile and a paired comparison; that is
+the natural next measurement, not a claim to make now.
+
+What does hold: every learned controller, on every profile, on both seeds, waits less than the
+fixed-time plan, and DQN reaches a similar level as PPO with a simpler algorithm and a smaller
+sample budget.
 
 ![training curve](training-dqn.png)
 

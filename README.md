@@ -240,18 +240,19 @@ python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
 ## DQN results
 
 A second learned controller on the same environment, observation and action set, trained on the
-moderate profile for 100 episodes. Waiting time in seconds per vehicle, seed 42:
+moderate profile for 100 episodes. Waiting time in seconds per vehicle, averaged over seeds 42 and
+43:
 
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 82.5 | 44.5 | 43.3 |
-| moderate | 76.3 | 47.9 | 45.5 |
-| heavy | 95.5 | 57.0 | 73.9 |
-| asymmetric | 81.5 | 53.9 | 47.1 |
+| low | 78.8 | 43.0 | 44.1 |
+| moderate | 76.1 | 47.7 | 45.1 |
+| heavy | 90.1 | 56.8 | 64.5 |
+| asymmetric | 93.5 | 61.3 | 54.7 |
 
-DQN matches PPO at low, moderate and asymmetric demand and is worse at heavy demand (73.9 s
-against 57.0 s), which is the profile where coordination between junctions matters most. Both
-learned controllers beat the fixed-time plan. Full tables for both seeds and the training curve are
+Both learned controllers beat the fixed-time plan in every profile on both seeds. Which of the two
+is better is not settled by two seeds: at seed 42 DQN is worse at heavy demand, at seed 43 it is
+slightly better there. Full tables for each seed, all four measurements and the training curve are
 in [docs/results-dqn.md](docs/results-dqn.md).
 
 ```bash
