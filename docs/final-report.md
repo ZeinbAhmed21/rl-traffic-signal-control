@@ -365,20 +365,29 @@ per-junction PPO policies at 55.47. The learned policies land on the minimum cyc
 decimal again, and giving each junction its own policy with its own spillback weight changes the
 weights without changing the behaviour.
 
-**The four agents never differ.** Under every deterministic controller, in every seed, the four
-junctions served different stages in 0.0% of decision instants. The only controller whose agents
-differ is the pressure rule, at 87.9%, and it is the worst of the six. Together with the lockstep
-finding in `decision-trace.md` (0 of 120 instants under the learned policy on the loose grid), this
-is one conclusion rather than two coincidences: with a symmetric four-stage program and demand heavy
-enough that every approach always has vehicles, "switch when the minimum green allows" is the same
-answer at every junction, and no amount of per-junction reward weight changes an answer that is
-already optimal for the junction's own objective.
+**The four agents agree under every controller compared here.** Under the six controllers in this
+study, on the coupled network, in every seed, the four junctions served different stages in 0.0% of
+decision instants. The pressure rule is the only one of the six whose agents differ, at 87.9%, and it
+is the worst of the six. Together with the trace finding in `decision-trace.md` (0 of 120 instants
+under the PPO policy on the loose grid), this is one conclusion rather than two coincidences: with a
+symmetric four-stage program and demand heavy enough that every approach always has vehicles,
+"switch when the minimum green allows" is the same answer at every junction, and no amount of
+per-junction reward weight changes an answer that is already optimal for the junction's own
+objective.
+
+**It is not a general law, and the counter-example is measured.** The same measure on the loose grid
+gives 0.0% for the fixed plan, the minimum cycle and the PPO policy, and **100%** for the DQN policy
+in all five seeds over 121 decision instants per episode: four junctions, four different stages, at
+every instant. DQN is also the best controller on that grid at moderate demand, 41.47 ± 2.27 s per
+vehicle against PPO's 46.54 ± 1.54, so four agents deciding independently is not a cost there.
+Divergence measures independence, not quality: the pressure rule diverges 62.5% on the loose grid and
+87.9% on this one and is the worst controller on both, DQN diverges 100% and is the best.
 
 **Why it is still worth reporting.** The brief asks how the agents interact, cooperate, compete or
 decide independently. This section answers it with measurements rather than assertions: they can
 interact (89 s per vehicle of damage when a rule ignores it), they do decide independently (four
-observations, four actions, 88% divergence under pressure), and under this program and this demand
-they converge. A negative result about learning, documented with its numbers, is worth more than a
+observations, four actions, 100% divergence under DQN on the loose grid, 88% under pressure here),
+and under this program and this demand the PPO policy and the hand-written plans converge. A negative result about learning, documented with its numbers, is worth more than a
 weak positive one, and it identifies the condition that would have to change for coordination to
 pay: shorter links still, or demand high enough that blocking is the normal case rather than the
 exception.
@@ -437,11 +446,12 @@ problem upstream. This is the argument for coordination in one measurement, and 
 coupled network was worth building: on the loose grid the same rule was merely mediocre, and the
 question of whether interaction matters could not be answered.
 
-## Finding 2: the four agents still never differ
+## Finding 2: the four agents agree under every controller compared here
 
-Under every deterministic controller in this table the four junctions served different stages in
-**0.0%** of decision instants. Not a small number: zero, in every seed, for the fixed plans, the
-minimum cycle, the shared policy, and the four per-junction policies with different reward weights.
+Under the six controllers in the table above, on this network, in every seed, the four junctions
+served different stages in **0.0%** of decision instants. Not a small number: zero, for the fixed
+plans, the minimum cycle, the shared policy, and the four per-junction policies with different
+reward weights.
 
 That is not a bug in the environment or in the measurement. The four junctions run the same program,
 the demand is heavy enough that every approach always has vehicles waiting, and the shortest legal
@@ -451,14 +461,28 @@ the same instants, whether they share one network or have four different ones. T
 policies differ in their weights and agree in what they do.
 
 Read together with the main study, the two results are one conclusion rather than two coincidences.
-On the loose grid the learned policy sat on the minimum cycle and the trace showed 0 of 120 decision
-instants with differing stages; here the same lockstep appears under six controllers and survives
+On the loose grid the PPO policy sat on the minimum cycle and the trace showed 0 of 120 decision
+instants with differing stages; here the same agreement appears under six controllers and survives
 giving each junction its own policy and its own reward. Symmetry in the program, not a defect in the
 learning, is what produces identical behaviour.
 
-The pressure rule is the counter-example that proves the point: it is the only controller whose
-agents differ (87.9% of instants) and it is by far the worst. Differing is not the same as
-coordinating, and it is not automatically good.
+**How far that reaches, measured.** Agreement is what these controllers do on this program; it is not
+what four independent agents have to do. The same measure on the loose grid, with the same code and
+the same 121 decision instants per episode, gives 0.0% for the fixed plan, the minimum cycle and the
+shared PPO policy, and **100%** for the DQN policy in all five seeds (`runs/divergence-symmetric.json`,
+written by `python scripts/evaluate_coupled.py --network grid2x2 --profile moderate --controllers
+fixed,min-cycle,pressure,ppo,dqn --seeds 1,2,3,4,5`):
+four junctions serving four different stages at every instant of every episode. That policy is also
+the best controller on that grid at moderate demand, 41.47 ± 2.27 s per vehicle against PPO's 46.54 ±
+1.54, so its independence costs nothing there. DQN has no checkpoint on this network, which is why it
+is not in the table above; the divergence comparison is on the loose grid.
+
+**Divergence is independence, not quality.** The pressure rule diverges in 62.5% of instants on the
+loose grid and 87.9% here, and it is the worst controller on both. DQN diverges in 100% on the loose
+grid and is the best there. What separates them is not how often the agents disagree but whether the
+disagreement does anything: the pressure rule's switches push a queue into the junction behind it,
+DQN's serve the approach that is actually loaded. The lockstep result is real, and it is a property
+of this program and of these policies rather than a general law about multi-agent control.
 
 ## What this means for the multi-agent requirement
 

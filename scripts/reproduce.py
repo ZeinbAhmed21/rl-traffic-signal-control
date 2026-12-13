@@ -88,6 +88,11 @@ def main(argv=None) -> int:
     if not args.quick:
         stage("coupled network", [PYTHON, "scripts/evaluate_coupled.py", "--seeds", "1,2,3",
                                   "--out", "runs/coupled-reproduce.json"])
+        stage("divergence on the loose grid", [PYTHON, "scripts/evaluate_coupled.py",
+                                               "--network", "grid2x2", "--profile", "moderate",
+                                               "--controllers", "fixed,min-cycle,pressure,ppo,dqn",
+                                               "--seeds", args.seeds,
+                                               "--out", "runs/divergence-symmetric.json"])
         stage("per-agent decision trace", [PYTHON, "scripts/decision_trace.py"])
 
     stage("build the final report", [PYTHON, "scripts/build_report.py"])

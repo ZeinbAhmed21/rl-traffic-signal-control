@@ -6,7 +6,15 @@ compare like for like. One extra measurement: how often the four junctions were 
 different stages at the same decision instant, which is what "the agents behave
 differently" means in operational terms.
 
+The same measure is meaningful on the symmetric grid too, which is why --network and
+--profile are options: the study in docs/coupled-network.md runs the six coupled
+controllers here, and the divergence check for DQN on the loose grid runs the same code
+with --network grid2x2 --profile moderate.
+
     python scripts/evaluate_coupled.py --seeds 1,2,3 --out runs/coupled.json
+    python scripts/evaluate_coupled.py --network grid2x2 --profile moderate \
+        --controllers fixed,min-cycle,pressure,ppo,dqn --seeds 1,2,3,4,5 \
+        --out runs/divergence-symmetric.json
 """
 
 from __future__ import annotations
@@ -34,6 +42,8 @@ PROFILE = "coupled"
 NETWORK = "grid2x2-short"
 SPILLBACK = (0.0, 0.5, 1.0, 2.0)
 SHARED = ROOT / "checkpoints" / "ppo-coupled.pt"
+LOOSE = ROOT / "checkpoints" / "ppo-moderate.pt"
+DQN = ROOT / "checkpoints" / "dqn-moderate.pt"
 PER_AGENT = {agent: ROOT / "checkpoints" / f"ppo-coupled-{agent}.pt"
              for agent in ("J00", "J01", "J10", "J11")}
 
@@ -51,16 +61,26 @@ def build(name: str):
         return PpoController(SHARED)
     if name == "ppo-per-junction":
         return PerJunctionController(PER_AGENT)
+    if name == "ppo":
+        return PpoController(LOOSE)
+    if name == "dqn":
+        from rltsc.dqn import DqnController
+
+        return DqnController(DQN)
     raise ValueError(name)
 
 
-def run(name: str, controller, seed: int, duration: float, burn_in: float) -> dict:
-    config = EnvConfig().with_overrides(
-        profile=PROFILE, network=NETWORK, duration=duration, burn_in=burn_in,
-        spillback=SPILLBACK, decision_interval=5.0,
+def run(name: str, controller, seed: int, duration: float, burn_in: float,
+        network: str = NETWORK, profile: str = PROFILE) -> dict:
+    overrides = dict(
+        profile=profile, network=network, duration=duration, burn_in=burn_in,
+        decision_interval=5.0,
     )
+    if network == NETWORK:
+        overrides["spillback"] = SPILLBACK
+    config = EnvConfig().with_overrides(**overrides)
     with TrafficSignalEnv(config, workdir=ROOT / "runs") as env:
-        observations, info = env.reset(seed=seed, profile=PROFILE)
+        observations, info = env.reset(seed=seed, profile=profile)
         info["controller"] = name
         differing, instants = 0, 0
         switches = {agent: 0 for agent in env.agents}
@@ -92,6 +112,8 @@ def main(argv=None) -> int:
     parser.add_argument("--seeds", default="1,2,3")
     parser.add_argument("--duration", type=float, default=900.0)
     parser.add_argument("--burn-in", type=float, default=300.0)
+    parser.add_argument("--network", default=NETWORK)
+    parser.add_argument("--profile", default=PROFILE)
     parser.add_argument("--out", default="runs/coupled.json")
     args = parser.parse_args(argv)
 
@@ -103,7 +125,8 @@ def main(argv=None) -> int:
     for name in names:
         controller = build(name)
         for seed in seeds:
-            result = run(name, controller, seed, args.duration, args.burn_in)
+            result = run(name, controller, seed, args.duration, args.burn_in,
+                         network=args.network, profile=args.profile)
             results.append(result)
             print(f"{name:<18} seed {seed}  wait {result['mean_waiting_time']:6.2f} s/veh  "
                   f"queue {result['mean_queue_length']:5.2f}  "
