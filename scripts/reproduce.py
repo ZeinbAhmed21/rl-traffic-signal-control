@@ -31,6 +31,8 @@ def main(argv=None) -> int:
                         help="skip training and the full sweep; use the committed checkpoints")
     parser.add_argument("--skip-network", action="store_true",
                         help="do not rebuild the networks (they are committed)")
+    parser.add_argument("--seeds", default="1,2,3,4,5",
+                        help="seeds for the comparison; fewer seeds is a faster smoke test")
     args = parser.parse_args(argv)
 
     if not args.skip_network:
@@ -45,7 +47,7 @@ def main(argv=None) -> int:
                             "--duration", "500"])
 
     stage("five-seed comparison", [PYTHON, "scripts/evaluate_all.py",
-                                   "--seeds", "1,2,3,4,5",
+                                   "--seeds", args.seeds,
                                    "--profiles", "low,moderate,heavy,asymmetric",
                                    "--controllers", "fixed,ppo,dqn",
                                    "--out", "runs/multiseed-reproduce.json"])
