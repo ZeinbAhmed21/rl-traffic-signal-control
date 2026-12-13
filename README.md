@@ -37,8 +37,14 @@ The learned controllers beat the fixed-time plan by 30 to 50 s per vehicle, but
 [what-the-policy-learned.md](docs/what-the-policy-learned.md) shows what that actually is: the PPO
 policy asks to switch at every decision, which makes it the shortest legal cycle, and a hand-written
 three-line controller reproduces its numbers exactly on all four profiles and both seeds. The gain is
-the cycle length, not adaptation to traffic. The numbers below are correct; the interpretation has to
-include that page.
+the cycle length, not adaptation to traffic.
+
+A second attempt with a realistic 18 s minimum green and a switching cost of 0.3 and then 1.5
+([results-v2.md](docs/results-v2.md)) collapsed to the same place: both retrained policies equal the
+shortest legal fixed cycle to the last decimal, and at the higher cost the network's output is
+constant in every state. The reading the evidence supports is that on this grid the shortest legal
+cycle is close to the best available policy, so there is little state-dependent advantage to find.
+The numbers below are correct; the interpretation has to include those two pages.
 
 ## Evaluation plan
 
@@ -310,8 +316,8 @@ python scripts/ablation_check.py
 
 ## Repository status
 
-The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods and
-both explainability methods are in place. The learned policies turn out to be the minimum legal cycle
-rather than adaptive controllers, which is documented in docs/what-the-policy-learned.md and sets the
-next piece of work: a switching cost and a longer minimum green. Still to come: the demo and the
-report.
+The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods, both
+explainability methods and the second attempt with a realistic minimum green and a switching cost are
+in place. The learned policies are the minimum legal cycle rather than adaptive controllers, in both
+attempts, which is documented in docs/what-the-policy-learned.md and docs/results-v2.md. Still to
+come: a demo recording and the implementation report.
