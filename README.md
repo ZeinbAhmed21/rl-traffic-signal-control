@@ -237,8 +237,31 @@ python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```
 
+## DQN results
+
+A second learned controller on the same environment, observation and action set, trained on the
+moderate profile for 100 episodes. Waiting time in seconds per vehicle, seed 42:
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 82.5 | 44.5 | 43.3 |
+| moderate | 76.3 | 47.9 | 45.5 |
+| heavy | 95.5 | 57.0 | 73.9 |
+| asymmetric | 81.5 | 53.9 | 47.1 |
+
+DQN matches PPO at low, moderate and asymmetric demand and is worse at heavy demand (73.9 s
+against 57.0 s), which is the profile where coordination between junctions matters most. Both
+learned controllers beat the fixed-time plan. Full tables for both seeds and the training curve are
+in [docs/results-dqn.md](docs/results-dqn.md).
+
+```bash
+python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
 ## Repository status
 
-The simulation environment, the fixed-time baseline and the PPO controller are in place.
-Next come the DQN controller, the comparison, the feature attribution analysis and the
-report.
+The simulation environment, the fixed-time baseline, the PPO controller and the DQN controller are
+in place, with the three-way comparison. Next come the second evaluation method, the feature
+attribution analysis and the report.
