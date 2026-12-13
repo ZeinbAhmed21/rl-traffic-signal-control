@@ -129,6 +129,23 @@ empty. Both describe association, not causation.
 **The caveat that matters.** The permutation importances are all close to zero because the policy is
 saturated: it asks to switch in 100% of sampled decisions. That finding is the next section.
 
+**What the explanations changed in the project.** Before running them the working reading of the
+results was the flattering one: PPO beat the fixed-time plan by 14 s per vehicle at moderate demand
+(76.34 to 62.34), the reward curve was rising, and the policy was described as learning when to
+switch. The explanations were run to show why it switched, and they showed the opposite. Permutation
+importance put the neighbouring-queue entries at the bottom (0.0004 mean change in switch
+probability, largest 0.0030), integrated gradients attributed the decisions to the current-stage
+one-hot and the served approach, and the switch probability was flat at 0.954 to 0.975 across every
+state. Nothing in the state was deciding anything.
+
+That result sent the project back to the environment three times: a positive switching cost (0.3,
+then 1.5), a longer minimum green (18 s), and finally demand that changes inside the episode. It also
+produced the check that settles the question, a three-line minimum-cycle controller, which reproduces
+the learned policy to the last decimal on all four profiles and both seeds. The gain over the
+fixed-time plan is real and it belongs to the short cycle, not to the learning. Without the
+explanations the report would have claimed adaptation that a timer provides just as well, and the
+course would have had a correct-looking result with the wrong explanation attached.
+
 ## 7. What the learned policies actually do
 
 The trained PPO policy asks to switch in every decision: across 500 real decisions the switch
@@ -184,6 +201,14 @@ independent decisions are as good as any coordination the neighbouring observati
 That is one of the listed outcomes of the brief (agents that make independent decisions within the
 environment) and it is measured here rather than assumed.
 
+The decision-level evidence is in `decision-trace.md`: one episode recorded at every decision
+instant for all four agents, with each agent's observation, the policy's switch probability and the
+action it took. It shows the architecture working as four separate decision-makers, and it also shows
+what the learned behaviour does to them. Under the trained policy the four agents were in different
+stages in 0 of 120 decision instants and switched 40 times each, at the same instants, with the
+served approaches empty; under the queue-pressure rule in the same episode they diverged in 75 of
+120. Independent decision-makers, identical decisions: that is the finding, not a defect in the trace.
+
 ## 9. Limitations
 
 - The learned controllers are not adaptive in this environment, and adding demand that changes within
@@ -223,3 +248,41 @@ python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --swit
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
 | `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
 | `runs/` | generated per-episode output, not tracked |
+
+## 12. Where the implementation stands, and what is left
+
+This section is a status page, written so a reader can see what is finished and what is not without
+reading the rest of the report.
+
+**Built and working.**
+
+| Piece | State |
+| --- | --- |
+| 2×2 grid with four signalised junctions, 400 m links | built, generated from `net/build_network.py` |
+| Environment: per-junction observation, two actions, safety limits | built, `scripts/check_environment.py` passes |
+| Six demand profiles, two of them changing inside the episode (`surge`, `flip`) | built |
+| Controllers: fixed-time, fixed-short, minimum-cycle, queue-pressure, random, PPO, DQN | built |
+| Training: PPO and DQN, five PPO checkpoints, one DQN checkpoint | built, checkpoints in the repository |
+| Evaluation method 1: paired multi-seed comparison | built, `evaluate_all.py`, five seeds |
+| Evaluation method 2: coordination ablation | built, `ablation_check.py` |
+| Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
+| Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
+| Demonstration recording | built, `demo.mp4`, 33 s |
+| Written report and five supporting pages | built |
+
+**Not done, in the order it costs marks.**
+
+1. The work is on a branch with pull requests open; nothing is on `main` yet. The repository the
+   course sees is therefore empty of this work until the merge decision is taken.
+2. No submission has been made anywhere, and the course form has not been filled in.
+3. The team is four names in the Phase 1 submission where the brief asks for six.
+4. The Phase 2 deliverables are not yet assembled in a Drive folder for the course: report,
+   presentation, demo, code archive.
+5. The written roles-and-responsibilities statement for the four agents is thin: the report explains
+   what each agent does mechanically, not who was responsible for what in the team.
+6. A presentation deck does not exist yet.
+
+**What would strengthen the result rather than pad it.** A matched training budget for DQN (100
+episodes against PPO's 110), a third seed set on the first comparison, and one demand profile with
+links short enough for queues to spill back across junctions, which is the condition under which
+coordination would have something to do.
