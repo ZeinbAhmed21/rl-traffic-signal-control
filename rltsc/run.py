@@ -19,7 +19,8 @@ from .metrics import HEADER, format_row, summarise
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Run a traffic signal control episode and report metrics.")
-    parser.add_argument("--controller", default="fixed", help="fixed (baseline) or random")
+    parser.add_argument("--controller", default="fixed", help="fixed (baseline), random, or ppo")
+    parser.add_argument("--checkpoint", default=None, help="policy checkpoint for --controller ppo")
     parser.add_argument("--profile", default="moderate", help=f"one of {sorted(PROFILES)}")
     parser.add_argument("--profiles", default=None, help="comma separated list of profiles to run in turn")
     parser.add_argument("--seed", type=int, default=42, help="seed for demand and for SUMO")
@@ -51,7 +52,15 @@ def main(argv=None) -> int:
         max_green=args.max_green,
         gui=args.gui,
     )
-    controller = make_controller(args.controller, seed=args.seed)
+    if args.controller == "ppo":
+        from .policy import PpoController
+
+        if not args.checkpoint:
+            print("--controller ppo needs --checkpoint", file=sys.stderr)
+            return 2
+        controller = PpoController(args.checkpoint)
+    else:
+        controller = make_controller(args.controller, seed=args.seed)
     workdir = Path(args.workdir) if args.workdir else Path.cwd() / "runs"
 
     results = []

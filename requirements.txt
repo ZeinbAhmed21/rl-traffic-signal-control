@@ -4,5 +4,8 @@ eclipse-sumo==1.29.0
 traci==1.29.0
 sumolib==1.29.0
 
+# The shared PPO policy.
+torch==2.14.1
+
 # Used by scripts/plot_network.py to draw the network layout.
 matplotlib==3.10.9
