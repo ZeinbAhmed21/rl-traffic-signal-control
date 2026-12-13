@@ -8,7 +8,7 @@ Faculty of Computers and Information, Helwan National University.
 | --- | --- |
 | Team member | Zeinab Ahmed (931230127) |
 | Repository | https://github.com/ZeinbAhmed21/rl-traffic-signal-control |
-| Code state | branch `feature/reward-v2`; it reaches `main` when the open pull request is merged |
+| Code state | `main`, commit `7e5d9e7`; the full history of the work is in the pull requests |
 | Simulation | SUMO 1.29, 2 x 2 grid, four signalised junctions |
 
 This document is the implementation report followed by its appendices. The main report is the
