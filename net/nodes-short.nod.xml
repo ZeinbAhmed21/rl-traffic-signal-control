@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<nodes>
+    <!-- Four signalised intersections 150 m apart, written by net/build_network.py with spacing 150. -->
+    <node id="J00" x="0.00" y="0.00" type="traffic_light" />
+    <node id="J10" x="150.00" y="0.00" type="traffic_light" />
+    <node id="J01" x="0.00" y="150.00" type="traffic_light" />
+    <node id="J11" x="150.00" y="150.00" type="traffic_light" />
+    <node id="W0" x="-112.50" y="0.00" type="priority" />
+    <node id="S0" x="0.00" y="-112.50" type="priority" />
+    <node id="E1" x="262.50" y="0.00" type="priority" />
+    <node id="S1" x="150.00" y="-112.50" type="priority" />
+    <node id="W2" x="-112.50" y="150.00" type="priority" />
+    <node id="N2" x="0.00" y="262.50" type="priority" />
+    <node id="E3" x="262.50" y="150.00" type="priority" />
+    <node id="N3" x="150.00" y="262.50" type="priority" />
+</nodes>

@@ -1,0 +1,79 @@
+"""Green stages and the safety rules that bound them.
+
+Every junction in the network runs the same eight-state program, written by
+net/build_network.py:
+
+    phase 0  stage 0 green   north-south through and right
+    phase 1  stage 0 yellow
+    phase 2  stage 1 green   north-south left
+    phase 3  stage 1 yellow
+    phase 4  stage 2 green   east-west through and right
+    phase 5  stage 2 yellow
+    phase 6  stage 3 green   east-west left
+    phase 7  stage 3 yellow
+
+The learned or fixed-time controller only ever chooses between the four green
+stages. The yellow stages belong to the program, so a switch can never skip
+clearance, and the rules below bound how early and how late a switch may happen.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+STAGE_COUNT = 4
+STAGE_NAMES = (
+    "north-south through and right",
+    "north-south left",
+    "east-west through and right",
+    "east-west left",
+)
+# position of each green stage inside the eight-state program
+GREEN_PHASE_INDEX = (0, 2, 4, 6)
+YELLOW_PHASE_INDEX = (1, 3, 5, 7)
+PROGRAM_PHASE_COUNT = 8
+PROGRAM_ID = "adaptive"
+
+KEEP = 0
+SWITCH = 1
+ACTION_NAMES = ("keep current green", "switch to the next green stage")
+
+
+def stage_of_phase(phase_index: int) -> int | None:
+    """Green stage served by a program phase, or None during a yellow clearance."""
+    if phase_index in GREEN_PHASE_INDEX:
+        return GREEN_PHASE_INDEX.index(phase_index)
+    return None
+
+
+def phase_of_stage(stage: int) -> int:
+    return GREEN_PHASE_INDEX[stage % STAGE_COUNT]
+
+
+def next_stage(stage: int) -> int:
+    return (stage + 1) % STAGE_COUNT
+
+
+@dataclass(frozen=True)
+class SafetyLimits:
+    """Rules enforced by the controller layer, never by the policy."""
+
+    min_green: float = 10.0
+    max_green: float = 60.0
+    yellow_time: float = 3.0
+
+    def legal_actions(self, green_elapsed: float) -> tuple[int, ...]:
+        """Keep is always legal; switching only once the minimum green has passed."""
+        if green_elapsed >= self.min_green:
+            return (KEEP, SWITCH)
+        return (KEEP,)
+
+    def apply(self, action: int, green_elapsed: float) -> int:
+        """Clamp a requested action to the safety rules."""
+        if action not in (KEEP, SWITCH):
+            raise ValueError(f"unknown action {action!r}")
+        if action == SWITCH and green_elapsed < self.min_green:
+            return KEEP
+        if green_elapsed >= self.max_green:
+            return SWITCH
+        return action

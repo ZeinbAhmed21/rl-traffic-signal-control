@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two lanes per direction at 50 km/h (13.89 m/s). Internal edges join the
+     four junctions, external edges are the entry and exit legs. -->
+<edges>
+    <!-- internal links between the four junctions -->
+    <edge id="J00_J10" from="J00" to="J10" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J10_J00" from="J10" to="J00" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J00_J01" from="J00" to="J01" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J01_J00" from="J01" to="J00" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J10_J11" from="J10" to="J11" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J11_J10" from="J11" to="J10" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J01_J11" from="J01" to="J11" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J11_J01" from="J11" to="J01" numLanes="2" speed="13.89" priority="2"/>
+
+    <!-- external legs: two entries and two exits per junction -->
+    <edge id="W0_J00" from="W0" to="J00" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J00_W0" from="J00" to="W0" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="S0_J00" from="S0" to="J00" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J00_S0" from="J00" to="S0" numLanes="2" speed="13.89" priority="2"/>
+
+    <edge id="E1_J10" from="E1" to="J10" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J10_E1" from="J10" to="E1" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="S1_J10" from="S1" to="J10" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J10_S1" from="J10" to="S1" numLanes="2" speed="13.89" priority="2"/>
+
+    <edge id="W2_J01" from="W2" to="J01" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J01_W2" from="J01" to="W2" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="N2_J01" from="N2" to="J01" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J01_N2" from="J01" to="N2" numLanes="2" speed="13.89" priority="2"/>
+
+    <edge id="E3_J11" from="E3" to="J11" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J11_E3" from="J11" to="E3" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="N3_J11" from="N3" to="J11" numLanes="2" speed="13.89" priority="2"/>
+    <edge id="J11_N3" from="J11" to="N3" numLanes="2" speed="13.89" priority="2"/>
+</edges>

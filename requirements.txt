@@ -1,0 +1,14 @@
+# SUMO simulation and its Python client. eclipse-sumo ships the binaries,
+# sumolib and the TraCI server, so no system-wide SUMO installation is needed.
+eclipse-sumo==1.29.0
+traci==1.29.0
+sumolib==1.29.0
+
+# The shared PPO policy.
+torch==2.14.1
+
+# Used by scripts/plot_network.py to draw the network layout.
+matplotlib==3.10.9
+
+# numpy arrives with torch; pinned so the numbers can be reproduced.
+numpy==2.2.6

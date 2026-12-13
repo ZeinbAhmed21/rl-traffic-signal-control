@@ -31,6 +31,26 @@ Each agent acts on its own observations but also receives selected measurements 
 
 After training, SHAP-based feature attribution examines which observations are associated with a chosen action: queues, delays, current phase, and neighbouring traffic. Explanations are shown for routine and high-congestion cases. Attribution indicates model association, not verified causality.
 
+## Read this before the results
+
+The learned controllers beat the fixed-time plan by 30 to 50 s per vehicle, but
+[what-the-policy-learned.md](docs/what-the-policy-learned.md) shows what that actually is: the PPO
+policy asks to switch at every decision, which makes it the shortest legal cycle, and a hand-written
+three-line controller reproduces its numbers exactly on all four profiles and both seeds. The gain is
+the cycle length, not adaptation to traffic.
+
+Demand that changes inside the episode (a mid-episode surge on one corridor, and a scenario where the
+heavy direction flips) does not change it either: the retrained policy equals the fixed-short plan
+again, and a hand-written queue-pressure rule is 40 to 72 s per vehicle worse
+([results-varying-demand.md](docs/results-varying-demand.md)).
+
+A second attempt with a realistic 18 s minimum green and a switching cost of 0.3 and then 1.5
+([results-v2.md](docs/results-v2.md)) collapsed to the same place: both retrained policies equal the
+shortest legal fixed cycle to the last decimal, and at the higher cost the network's output is
+constant in every state. The reading the evidence supports is that on this grid the shortest legal
+cycle is close to the best available policy, so there is little state-dependent advantage to find.
+The numbers below are correct; the interpretation has to include those two pages.
+
 ## Evaluation plan
 
 Learned control is compared with a fixed-time schedule under identical network layouts, demand profiles, and evaluation seeds. The scenarios cover low, moderate, heavy, and directionally asymmetric traffic.
@@ -48,19 +68,273 @@ Results are reported as mean and variability across repeated random-seed evaluat
 
 SUMO simulation, TraCI, Python, PyTorch (PPO), SHAP, pandas, matplotlib.
 
+## Installation
+
+Python 3.10 or newer, and no root access needed:
+
+```bash
+pip install -r requirements.txt
+```
+
+`eclipse-sumo` ships the SUMO binaries, `sumolib` and the TraCI server, so there is
+no separate SUMO installation step. pip writes the binaries into the interpreter's
+scripts directory (`~/.local/bin` for a user install). The code finds them there on
+its own, and you can check that it does:
+
+```bash
+python -c "from rltsc.env import find_sumo_binary; print(find_sumo_binary())"
+```
+
+## Run the whole project in one command
+
+```bash
+pip install -r requirements.txt
+python scripts/reproduce.py --quick     # checks, the five-seed comparison, the explanations, the report
+python scripts/reproduce.py             # the same plus training and the coupled-network study
+```
+
+Each stage prints what it is doing and stops on the first failure. `--quick` uses the committed
+checkpoints and takes a few minutes; the full run retrains both policies and takes about half an
+hour. The final document, report plus appendices, is written to `docs/final-report.pdf`.
+
+## Running an episode
+
+```bash
+python -m rltsc.run --controller fixed --profile moderate --seed 42
+python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+One line per profile, and the seed is printed with the numbers. Routes, the SUMO
+configuration, the per-vehicle trip records and the run statistics are written to
+`runs/`, which is not tracked.
+
+Useful options: `--duration`, `--burn-in`, `--decision-interval`, `--min-green`,
+`--max-green`, `--workdir`, `--gui` (opens sumo-gui), `--json`.
+
+## The environment
+
+`rltsc.env.TrafficSignalEnv` wraps one SUMO run:
+
+```python
+from rltsc.config import EnvConfig
+from rltsc.env import TrafficSignalEnv
+
+env = TrafficSignalEnv(EnvConfig())
+observations, info = env.reset(seed=42, profile="moderate")
+done = False
+while not done:
+    actions = {agent: 0 for agent in env.agents}          # 0 keeps every green
+    observations, rewards, done, info = env.step(actions)
+env.close()
+```
+
+Four agents, one per junction: `J00 J01 J10 J11`. All four share the same signal
+program, so one policy can drive all of them.
+
+### Observation (17 values per agent)
+
+| Values | Meaning |
+| --- | --- |
+| 4 | queue length per approach, in halting vehicles, normalised by 10 and clipped at 3 |
+| 4 | accumulated waiting time per approach, in seconds, normalised by 60 s and clipped at 3 |
+| 4 | current green stage, one-hot |
+| 1 | elapsed green time divided by the maximum green |
+| 4 | neighbouring queues: for each of the two adjacent junctions, the queue on the edge arriving from it and on the edge leaving towards it, in vehicles per lane |
+
+`env.observation_layout()` returns the same list in order. Approaches are ordered
+north, east, south, west.
+
+### Action
+
+`0` keeps the current green stage, `1` requests the next one. `env.legal_actions(agent)`
+returns `(0,)` while the minimum green has not elapsed and `(0, 1)` afterwards.
+`env.action_size` is 2.
+
+### Safety rules
+
+Enforced in the environment, so no controller can override them:
+
+- a green stage lasts at least `min_green` seconds (10 by default);
+- every switch passes through the 3 s yellow clearance written into the program,
+  and the stages only ever run in cycle order, so conflicting movements are never
+  green together;
+- a green is forced to switch at `max_green` seconds (60 by default), which is also
+  the duration written into the signal program, so SUMO enforces the ceiling even
+  if a controller stops asking.
+
+### Reward
+
+    R_t = -(alpha * waiting term + beta * queue term)
+
+with the waiting term the mean accumulated waiting time per vehicle on the
+junction's approaches divided by 60 s, and the queue term the mean halting vehicles
+per approach lane divided by 10 vehicles. `alpha`, `beta` and both reference values
+are settings in `EnvConfig`, so the weights can be tuned without touching code.
+
+### Demand profiles
+
+| Profile | Offered flow | Description |
+| --- | --- | --- |
+| `low` | 480 veh/h | light traffic |
+| `moderate` | 1200 veh/h | busy but free flowing |
+| `heavy` | 2400 veh/h | near saturation |
+| `asymmetric` | 2000 veh/h | 1600 of them on the east-west corridor |
+
+Demand is generated once per episode from the seed, as a route file that the
+simulator reads before it starts. The same profile and seed therefore give the
+same vehicles at the same moments to every controller, which is what makes a
+comparison between two controllers meaningful.
+
+### Measurements
+
+| Metric | Source |
+| --- | --- |
+| mean waiting time | per-vehicle `waitingTime` from SUMO trip records, averaged over trips that finished after the warm-up |
+| mean queue length | halting vehicles per signalised approach lane, sampled every decision interval |
+| throughput | trips finished inside the measured window, per hour |
+| mean travel time | per-vehicle trip duration |
+
+The default episode is 900 s, measured over the last 600 s.
+
+## Network
+
+The network is committed, so nothing has to be regenerated to run the project:
+
+| File | Content |
+| --- | --- |
+| `net/grid2x2.net.xml` | the four junctions, 24 edges, two lanes per direction at 50 km/h |
+| `net/grid2x2.tll.xml` | the four-stage signal program for each junction |
+| `net/nodes.nod.xml`, `net/edges.edg.xml` | the plain inputs |
+| `net/build_network.py` | regenerates both generated files and checks every movement |
+
+```bash
+python net/build_network.py     # only needed if the layout changes
+```
+
+![network](docs/network.png)
+
+## Checks
+
+```bash
+python scripts/check_environment.py
+```
+
+Runs the program checks (every movement green exactly once per cycle, fixed yellow
+clearance), the demand checks (same seed, same vehicles), the safety checks (the
+minimum green masks the action, the maximum green forces a switch), a short episode
+that watches the signal states second by second, and a random policy through the
+full metric path.
+
+## First measurements
+
+Fixed-time plan, 25 s green per stage, 3 s yellow, one episode per profile, seed 42,
+900 s measured from 300 s:
+
+| Profile | Mean waiting time [s/veh] | Mean queue [veh/lane] | Throughput [veh/h] | Mean travel time [s] |
+| --- | --- | --- | --- | --- |
+| low | 82.5 | 0.32 | 486 | 184.9 |
+| moderate | 76.3 | 0.71 | 1176 | 181.1 |
+| heavy | 95.5 | 1.98 | 2310 | 206.2 |
+| asymmetric | 81.5 | 1.32 | 1860 | 188.2 |
+
+These are the numbers a learned controller has to beat. The plan gives every stage
+the same 25 s whether or not its road is empty, which is why the waiting time at
+the low demand level is as high as at the heavy one.
+
+![simulation](docs/simulation.png)
+
+## PPO results
+
+One shared policy across the four junctions, trained on the moderate profile for 110 episodes and
+then evaluated unchanged on all four profiles, with the same demand seed as the baseline. Bold is
+PPO, seed 42:
+
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 82.5 | **44.5** (-46%) | 0.32 | **0.17** | 486 | **462** | 184.9 | **147.7** |
+| moderate | 76.3 | **47.9** (-37%) | 0.71 | **0.47** | 1176 | **1158** | 181.1 | **151.8** |
+| heavy | 95.5 | **57.0** (-40%) | 1.98 | **1.15** | 2310 | **2352** | 206.2 | **164.1** |
+| asymmetric | 81.5 | **53.9** (-34%) | 1.32 | **0.89** | 1860 | **1800** | 188.2 | **159.2** |
+
+Waiting time falls by 38% on average across the four profiles and both seeds
+tested (42 and 43), queue length and travel time fall with it, and throughput stays level: within a
+few percent either way, slightly lower at low demand because a shorter wait leaves a few more
+vehicles still driving when the episode ends. The
+second seed, the training curve and the reproduction commands are in
+[docs/results-ppo.md](docs/results-ppo.md).
+
+```bash
+python -m rltsc.train --profile moderate --episodes 110      # about four minutes
+python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+## DQN results
+
+A second learned controller on the same environment, observation and action set, trained on the
+moderate profile for 100 episodes. Waiting time in seconds per vehicle, averaged over seeds 42 and
+43:
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 78.8 | 43.0 | 44.1 |
+| moderate | 76.1 | 47.7 | 45.1 |
+| heavy | 90.1 | 56.8 | 64.5 |
+| asymmetric | 93.5 | 61.3 | 54.7 |
+
+Both learned controllers beat the fixed-time plan in every profile on both seeds. Which of the two
+is better is not settled by two seeds: at seed 42 DQN is worse at heavy demand, at seed 43 it is
+slightly better there. Full tables for each seed, all four measurements and the training curve are
+in [docs/results-dqn.md](docs/results-dqn.md).
+
+```bash
+python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+## Evaluation
+
+### Method 1: paired multi-seed comparison
+
+Every controller on every profile over five seeds, paired by seed so the traffic is identical, with the
+mean and the spread instead of a single number (waiting time, s per vehicle):
+
+| Profile | fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 43.6 ± 1.7 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 44.6 ± 2.4 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 66.9 ± 18.8 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 52.0 ± 2.9 |
+
+Both learned controllers beat the fixed plan everywhere by 30 to 50 s per vehicle, far more than the
+seed spread. PPO and DQN are level on low, moderate and heavy demand; on asymmetric demand DQN leads
+by 5.1 s (paired t = 3.19).
+
+```bash
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
+```
+
+![comparison](docs/comparison.png)
+
+### Method 2: coordination ablation
+
+The same PPO recipe trained with the neighbouring-queue observations zeroed. It reproduces the full
+policy exactly, and `scripts/ablation_check.py` shows why: the trained policy gives those entries no
+weight (removing them moves no decision by more than 0.01), and two independent runs converge to the
+same local rule (240 of 240 decisions identical). On this grid, coordination through neighbouring
+queues adds nothing measurable. Full reasoning and caveats in
+[docs/evaluation-comparison.md](docs/evaluation-comparison.md).
+
+```bash
+python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
+python scripts/ablation_check.py
+```
+
 ## Repository status
 
-This repository starts from the Phase 1 project proposal. The SUMO network, the TraCI control interface, training code, evaluation scripts, and the explainability analysis follow in the next phases.
-
-## Team
-
-| # | Name | Student ID |
-| --- | --- | --- |
-| 1 | Ibrahim Hamdy Ibrahim Mohamed | 931230009 |
-| 2 | Zeinab Ahmed Anwar Khalil | 931230127 |
-| 3 | Ahmed Ragab Saber Abdeljalil | 931230026 |
-| 4 | Afnan Mohamed Amin Saad | 931250541 |
-
-## Scope
-
-This is a simulation-only study; field deployment is outside the project scope. The working hypothesis is that adaptive multi-agent control can reduce delays and queues in selected scenarios. It is to be tested, not assumed.
+The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods, both
+explainability methods and the second attempt with a realistic minimum green and a switching cost are
+in place. The learned policies are the minimum legal cycle rather than adaptive controllers, in both
+attempts, which is documented in docs/what-the-policy-learned.md and docs/results-v2.md. Still to
+come: a demo recording and the implementation report.
