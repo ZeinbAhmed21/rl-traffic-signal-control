@@ -220,6 +220,9 @@ the same policy: the roles stayed identical and the behaviour did too. Making th
 different needs the junctions to differ first: shorter links so queues spill back, demand that is not
 symmetric, and per-junction rewards that price the spillback a junction causes.
 
+The coupled-network study in section 13 is the other half of that answer: it builds the condition
+under which the agents can actually block one another, and measures what happens.
+
 The comparison in section 5 is a measurement of how they interact: with a shared policy and
 independent observations, the agents make independent decisions, and on this grid independent
 decisions are as good as any coordination the neighbouring observations could provide.
@@ -246,6 +249,8 @@ served approaches empty; under the queue-pressure rule in the same episode they 
 - DQN was trained for 100 episodes against 110 for PPO, which is not a matched budget.
 - The ablation was run on the saturated policy, so its conclusion holds for that policy; a policy
   that actually used its observations could behave differently.
+- The coupled-network study (section 13) uses three seeds and a single coupling strength, 150 m, so
+  its ranking of the three controllers that land within a second of each other is not settled.
 - Everything is simulation. No field data, no calibration against a real junction.
 
 ## 10. Running it
@@ -292,6 +297,7 @@ reading the rest of the report.
 | Evaluation method 2: coordination ablation | built, `ablation_check.py` |
 | Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
+| Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
 | Written report and five supporting pages | built |
 
@@ -311,3 +317,44 @@ reading the rest of the report.
 episodes against PPO's 110), a third seed set on the first comparison, and one demand profile with
 links short enough for queues to spill back across junctions, which is the condition under which
 coordination would have something to do.
+
+## 13. The coupled network: what interaction costs, and what it buys
+
+Everything above runs on a grid whose junctions are 400 m apart, where a queue never reaches the
+next junction. That makes the multi-agent question unanswerable: if no agent can hurt another, the
+agents cannot have anything to coordinate about. This section reports a second network built to
+answer it, with junctions 150 m apart, 1900 veh/h spread unevenly over the eight entries, most
+traffic continuing straight, and an optional reward that charges each junction for the queue it
+pushes onto its own outgoing links. Full detail, tables and reproduction commands are in
+`coupled-network.md`.
+
+**What interaction costs.** The queue-pressure rule, already the weakest hand-written rule on the
+loose grid (40 to 72 s per vehicle worse than the short fixed plan), collapses on the coupled
+network: 144.46 s per vehicle against 55.47 for the minimum cycle, with a mean queue 2.8 times as
+long. A rule that looks only at its own approaches cannot see that it is pushing a queue into the
+junction behind it, and at 150 m that queue arrives.
+
+**What it buys, measured.** Nothing that the minimum cycle does not already give. Six controllers
+were compared over three seeds: the fixed plan at 85.86 s per vehicle, a short fixed plan at 57.13,
+the minimum cycle at 55.47, the pressure rule at 144.46, the shared PPO policy at 55.47 and four
+per-junction PPO policies at 55.47. The learned policies land on the minimum cycle to the last
+decimal again, and giving each junction its own policy with its own spillback weight changes the
+weights without changing the behaviour.
+
+**The four agents never differ.** Under every deterministic controller, in every seed, the four
+junctions served different stages in 0.0% of decision instants. The only controller whose agents
+differ is the pressure rule, at 87.9%, and it is the worst of the six. Together with the lockstep
+finding in `decision-trace.md` (0 of 120 instants under the learned policy on the loose grid), this
+is one conclusion rather than two coincidences: with a symmetric four-stage program and demand heavy
+enough that every approach always has vehicles, "switch when the minimum green allows" is the same
+answer at every junction, and no amount of per-junction reward weight changes an answer that is
+already optimal for the junction's own objective.
+
+**Why it is still worth reporting.** The brief asks how the agents interact, cooperate, compete or
+decide independently. This section answers it with measurements rather than assertions: they can
+interact (89 s per vehicle of damage when a rule ignores it), they do decide independently (four
+observations, four actions, 88% divergence under pressure), and under this program and this demand
+they converge. A negative result about learning, documented with its numbers, is worth more than a
+weak positive one, and it identifies the condition that would have to change for coordination to
+pay: shorter links still, or demand high enough that blocking is the normal case rather than the
+exception.
