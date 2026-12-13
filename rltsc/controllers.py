@@ -55,6 +55,44 @@ class MinimumCycleController:
         return "shortest legal cycle: switch as soon as the minimum green allows"
 
 
+class QueuePressureController:
+    """Extend the green while its own approaches are the busy ones.
+
+    A hand-written adaptive rule, used as a reference for whether adaptation is worth
+    anything in this environment: keep the green while the approaches it serves carry
+    at least as much queue as the approaches waiting for the next stage, and switch
+    when they do not. It reads the same observation a learned policy reads.
+    """
+
+    name = "pressure"
+
+    def __init__(self, margin: float = 1.0):
+        self.margin = margin
+
+    @staticmethod
+    def _served(observation) -> tuple[int, int]:
+        """Queue on the approaches the current stage serves, and on the others."""
+        queues = observation[0:4]          # north, east, south, west
+        stage = observation[8:12].index(1.0) if 1.0 in observation[8:12] else 0
+        if stage in (0, 1):
+            mine = max(queues[0], queues[2])
+            other = max(queues[1], queues[3])
+        else:
+            mine = max(queues[1], queues[3])
+            other = max(queues[0], queues[2])
+        return mine, other
+
+    def act(self, observations, env) -> dict[str, int]:
+        actions = {}
+        for agent in env.agents:
+            mine, other = self._served(observations[agent])
+            actions[agent] = SWITCH if other > mine + self.margin else KEEP
+        return actions
+
+    def describe(self) -> str:
+        return f"queue pressure rule, switch when the waiting approaches exceed the served ones by {self.margin:g}"
+
+
 class RandomController:
     """Uniform random switching inside the legal action set.
 
@@ -85,6 +123,8 @@ class RandomController:
 def make_controller(name: str, seed: int = 0):
     if name in ("fixed", "fixed-time", "baseline"):
         return FixedTimeController()
+    if name in ("pressure", "queue-pressure"):
+        return QueuePressureController()
     if name in ("min-cycle", "mincycle"):
         return MinimumCycleController()
     if name == "random":

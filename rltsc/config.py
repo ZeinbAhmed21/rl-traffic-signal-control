@@ -81,10 +81,44 @@ PROFILES = {
         "east_west_rate": 400.0,
         "north_south_rate": 100.0,
     },
+    # The two profiles below change within the episode, which is what gives a policy
+    # something to respond to. Each schedule entry is (start, end, east_west_rate,
+    # north_south_rate) in vehicles per hour; the last entry runs to the end.
+    "surge": {
+        "description": "a rush-hour surge on the east-west corridor in the middle of the episode",
+        "schedule": [
+            (0.0, 300.0, 100.0, 100.0),
+            (300.0, 620.0, 500.0, 100.0),
+            (620.0, 1e9, 100.0, 100.0),
+        ],
+    },
+    "flip": {
+        "description": "the heavy direction flips from east-west to north-south halfway through",
+        "schedule": [
+            (0.0, 450.0, 450.0, 80.0),
+            (450.0, 1e9, 80.0, 450.0),
+        ],
+    },
 }
 
 
-def total_rate(profile: str) -> float:
-    """Vehicles per hour offered by one profile across all eight entries."""
+def rate_at(profile: str, axis: str, when: float) -> float:
+    """Entry rate in veh/h for one axis of one profile at a moment in the episode."""
     spec = PROFILES[profile]
+    if "schedule" in spec:
+        for start, end, east_west, north_south in spec["schedule"]:
+            if start <= when < end:
+                return east_west if axis == "east_west" else north_south
+        return 0.0
+    return spec["east_west_rate"] if axis == "east_west" else spec["north_south_rate"]
+
+
+def total_rate(profile: str, when: float | None = None) -> float:
+    """Vehicles per hour offered across all eight entries, at a moment or as a peak."""
+    spec = PROFILES[profile]
+    if "schedule" in spec:
+        if when is None:
+            return max(4.0 * east_west + 4.0 * north_south
+                       for _, _, east_west, north_south in spec["schedule"])
+        return 4.0 * rate_at(profile, "east_west", when) + 4.0 * rate_at(profile, "north_south", when)
     return 4.0 * spec["east_west_rate"] + 4.0 * spec["north_south_rate"]

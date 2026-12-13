@@ -26,16 +26,26 @@ CHECKPOINTS = {
     "ppo": ROOT / "checkpoints" / "ppo-moderate.pt",
     "dqn": ROOT / "checkpoints" / "dqn-moderate.pt",
     "ppo-ablation": ROOT / "checkpoints" / "ppo-no-neighbours.pt",
+    "ppo-varying": ROOT / "checkpoints" / "ppo-varying.pt",
 }
 # the ablation policy was trained with the neighbouring-queue entries zeroed, so it
 # has to be evaluated the same way
 NEIGHBOURS = {"ppo-ablation": False}
+PRESSURE_MARGIN = 1.0
 
 
 def build(controller: str):
     if controller == "fixed":
         return FixedTimeController()
-    if controller in ("ppo", "ppo-ablation"):
+    if controller == "min-cycle":
+        from rltsc.controllers import MinimumCycleController
+
+        return MinimumCycleController()
+    if controller == "pressure":
+        from rltsc.controllers import QueuePressureController
+
+        return QueuePressureController(margin=PRESSURE_MARGIN)
+    if controller in ("ppo", "ppo-ablation", "ppo-varying"):
         from rltsc.policy import PpoController
 
         return PpoController(CHECKPOINTS[controller])
@@ -52,8 +62,14 @@ def main(argv=None) -> int:
     parser.add_argument("--profiles", default="low,moderate,heavy,asymmetric")
     parser.add_argument("--controllers", default="fixed,ppo,dqn")
     parser.add_argument("--out", default="runs/multiseed.json")
+    parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
+    parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost)
+    parser.add_argument("--pressure-margin", type=float, default=1.0,
+                        help="queue margin for the pressure controller")
     return_code = 0
+    global PRESSURE_MARGIN
     args = parser.parse_args(argv)
+    PRESSURE_MARGIN = args.pressure_margin
 
     seeds = [int(value) for value in args.seeds.split(",")]
     profiles = args.profiles.split(",")
@@ -62,14 +78,15 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     results = json.loads(out.read_text()) if out.exists() else []
 
-    with TrafficSignalEnv(EnvConfig(), workdir=Path("runs")) as env:
+    base_config = EnvConfig().with_overrides(min_green=args.min_green, switch_cost=args.switch_cost)
+    with TrafficSignalEnv(base_config, workdir=Path("runs")) as env:
         for seed in seeds:
             for profile in profiles:
                 for name in controllers:
                     if any(r["seed"] == seed and r["profile"] == profile and r["controller"] == name for r in results):
                         continue
                     controller = build(name)
-                    env.config = EnvConfig().with_overrides(neighbour_features=NEIGHBOURS.get(name, True))
+                    env.config = base_config.with_overrides(neighbour_features=NEIGHBOURS.get(name, True))
                     observations, info = env.reset(seed=seed, profile=profile)
                     done = False
                     while not done:

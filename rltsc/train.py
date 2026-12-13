@@ -24,6 +24,8 @@ from .ppo import PpoSettings, PpoTrainer, Trajectory
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Train the shared PPO traffic signal policy.")
     parser.add_argument("--profile", default="moderate")
+    parser.add_argument("--profiles", default=None,
+                        help="comma separated profiles to rotate through during training")
     parser.add_argument("--episodes", type=int, default=150)
     parser.add_argument("--duration", type=float, default=600.0, help="episode length during training")
     parser.add_argument("--decision-interval", type=float, default=5.0)
@@ -48,6 +50,8 @@ def parse_args(argv=None):
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    training_profiles = ([p.strip() for p in args.profiles.split(",")] if args.profiles
+                         else [args.profile])
     config = EnvConfig().with_overrides(
         duration=args.duration, burn_in=0.0, decision_interval=args.decision_interval, profile=args.profile,
         neighbour_features=not args.no_neighbours,
@@ -77,7 +81,8 @@ def main(argv=None) -> int:
         pending: list[Trajectory] = []
         for episode in range(1, args.episodes + 1):
             seed = args.seed + (episode - 1) % max(1, args.training_seeds)
-            observations, _ = env.reset(seed=seed, profile=args.profile)
+            profile = training_profiles[(episode - 1) % len(training_profiles)]
+            observations, _ = env.reset(seed=seed, profile=profile)
             trajectories = [Trajectory([], [], [], [], [], []) for _ in env.agents]
             episode_reward = 0.0
             done = False

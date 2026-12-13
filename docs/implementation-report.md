@@ -155,10 +155,25 @@ Both retrained policies equal the fixed-short column to the last decimal. At the
 network's output is constant in every state (0.892 to 0.893), so it stopped reading the observations
 altogether.
 
-**The reading the evidence supports.** On this grid the shortest legal cycle is close to the best
-available policy, so there is very little state-dependent advantage to find. Three learning runs with
-three reward settings landed on the same corner of the action space, and the fixed-short plan alone
-recovers most of the gap (76.34 to 62.34 s at moderate demand).
+**Third attempt: demand that changes within the episode.** Every experiment above held demand
+constant, so there was nothing for a policy to respond to. Two profiles now change inside the
+episode: `surge`, with 400 veh/h per entry on the east-west corridor for 300 s in the middle, and
+`flip`, where the heavy direction swaps at the halfway point. PPO retrained on both, five seeds, same
+rules:
+
+| Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
+| --- | --- | --- | --- | --- |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 to 127.7 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 to 149.2 |
+
+The learned policy is the fixed-short plan again, to the last decimal, with a constant switch
+probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
+margins, is 40 to 72 s per vehicle worse.
+
+**The reading the evidence supports.** On this grid, at these demand levels, a short fixed cycle is
+close to the best available control, and it stays that way when the demand varies within the episode.
+Four learning runs with three reward settings landed on the same corner of the action space, and the
+fixed-short plan alone recovers most of the gap (76.34 to 62.34 s at moderate demand).
 
 ## 8. Multi-agent framing
 
@@ -171,10 +186,12 @@ environment) and it is measured here rather than assumed.
 
 ## 9. Limitations
 
-- The learned controllers are not adaptive in this environment. Any claim of adaptive control would
-  need an environment with something to adapt to: demand that changes within an episode, a strongly
-  asymmetric layout, shorter links so spillback matters, or an explicit lost-time charge at every
-  clearance.
+- The learned controllers are not adaptive in this environment, and adding demand that changes within
+  the episode did not change that. What would plausibly make adaptation pay: shorter links so queues
+  spill back across junctions, a stronger asymmetric shift, more than four stages with protected
+  movements that can be skipped, or a reward that charges the lost time of each clearance explicitly.
+- The queue-pressure reference is a single simple rule at three margins, not a tuned controller, so
+  its poor result bounds one design rather than all adaptive rules.
 - Two seeds for the first comparison, five for the second; the PPO and DQN ranking is not settled.
 - DQN was trained for 100 episodes against 110 for PPO, which is not a matched budget.
 - The ablation was run on the saturated policy, so its conclusion holds for that policy; a policy
@@ -193,6 +210,7 @@ python scripts/explain.py                                 # the two explanations
 python scripts/ablation_check.py                          # the ablation check
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
 python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
 ```
 
 ## 11. Where everything lives

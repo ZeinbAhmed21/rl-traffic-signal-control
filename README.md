@@ -39,6 +39,11 @@ policy asks to switch at every decision, which makes it the shortest legal cycle
 three-line controller reproduces its numbers exactly on all four profiles and both seeds. The gain is
 the cycle length, not adaptation to traffic.
 
+Demand that changes inside the episode (a mid-episode surge on one corridor, and a scenario where the
+heavy direction flips) does not change it either: the retrained policy equals the fixed-short plan
+again, and a hand-written queue-pressure rule is 40 to 72 s per vehicle worse
+([results-varying-demand.md](docs/results-varying-demand.md)).
+
 A second attempt with a realistic 18 s minimum green and a switching cost of 0.3 and then 1.5
 ([results-v2.md](docs/results-v2.md)) collapsed to the same place: both retrained policies equal the
 shortest legal fixed cycle to the last decimal, and at the higher cost the network's output is

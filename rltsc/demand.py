@@ -12,7 +12,7 @@ import random
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from .config import PROFILES
+from .config import PROFILES, rate_at
 from .network import Network
 
 VEHICLE_TYPE = {
@@ -43,6 +43,32 @@ def arrival_times(rate_per_hour: float, duration: float, rng: random.Random) -> 
         times.append(round(now, 2))
 
 
+def segment_edges(profile: str, duration: float) -> list[tuple[float, float]]:
+    """Time boundaries at which a profile's offered rate changes."""
+    spec = PROFILES[profile]
+    if "schedule" not in spec:
+        return [(0.0, duration)]
+    edges = []
+    for start, end, _, _ in spec["schedule"]:
+        start = max(0.0, start)
+        end = min(duration, end)
+        if start < end:
+            edges.append((start, end))
+    return edges
+
+
+def arrival_times_scheduled(profile: str, axis: str, duration: float, rng: random.Random) -> list[float]:
+    """Poisson arrivals whose rate changes at the profile's segment boundaries."""
+    times = []
+    for start, end in segment_edges(profile, duration):
+        rate = rate_at(profile, axis, start + 1e-6)
+        if rate <= 0:
+            continue
+        local = arrival_times(rate, end - start, rng)
+        times.extend(round(start + value, 2) for value in local)
+    return sorted(times)
+
+
 def build_demand(
     network: Network,
     profile: str,
@@ -64,12 +90,17 @@ def build_demand(
 
     vehicles = []
     for entry in entries:
-        rate = spec["east_west_rate"] if network.entry_axis(entry) == "east_west" else spec["north_south_rate"]
+        axis = network.entry_axis(entry)
+        if "schedule" in spec:
+            departures = arrival_times_scheduled(profile, axis, duration, rng)
+        else:
+            rate = spec["east_west_rate"] if axis == "east_west" else spec["north_south_rate"]
+            departures = arrival_times(rate, duration, rng)
         # vehicles leaving the grid must use an exit other than the one they
         # entered next to, otherwise they would have to turn around
         home = network.edges[entry].to_node
         options = [exit_edge for exit_edge in exits if network.edges[exit_edge].from_node != home]
-        for depart in arrival_times(rate, duration, rng):
+        for depart in departures:
             destination = rng.choice(options)
             vehicles.append((depart, entry, destination))
 
