@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay: one recorded episode, three controllers</title>
+<style>
+  :root { __VARS__ }
+  __CSS__
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="mast-rule"></div>
+    <div class="mast-row">
+      <span>Traffic signal control</span>
+      <span class="mid">Replay plate</span>
+      <span>Recorded run &middot; SUMO 1.29</span>
+    </div>
+    <h1>One recorded episode, three controllers</h1>
+    <p class="deck">Vehicle positions and signal states were recorded from the simulator every
+    10 s. Nothing on this page is drawn for effect: it is what the three controllers did to the
+    same traffic, frame by frame.</p>
+    <dl class="meta-strip">
+      <div class="meta-cell"><dt>Demand</dt><dd id="meta-demand">moderate</dd></div>
+      <div class="meta-cell"><dt>Seed</dt><dd id="meta-seed">42</dd></div>
+      <div class="meta-cell"><dt>Episode</dt><dd id="meta-duration">900 s</dd></div>
+      <div class="meta-cell"><dt>Frames</dt><dd id="meta-frames">90</dd></div>
+    </dl>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="block">
+    <div>
+      <div class="section-head"><span class="num">&sect; 1</span><h2>The replay</h2><span class="rule"></span></div>
+      <div class="controls">
+        <button id="play" class="primary">Play</button>
+        <input id="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="time">
+        <span class="frame-count" id="frame-count">frame 1 / 1</span>
+        <span class="clock" id="clock">0<small>s</small></span>
+      </div>
+      <div class="legend">
+        <span class="item"><svg viewBox="0 0 28 16" aria-hidden="true"><circle cx="14" cy="8" r="6"
+          fill="#f2ebdf" stroke="#3f6280" stroke-width="3"/></svg>
+          ring: the stage being served</span>
+        <span class="item"><svg viewBox="0 0 28 16" aria-hidden="true"><circle cx="14" cy="8" r="6"
+          fill="#d8a35c"/></svg>
+          fill: vehicles queued there, darker is longer</span>
+        <span class="item"><svg viewBox="0 0 28 16" aria-hidden="true"><circle cx="14" cy="8" r="6"
+          fill="#b4552d"/><path d="M9 13 L19 3 M9 8 L14 3 M14 13 L19 8" stroke="#241c14"
+          stroke-width="1.2"/></svg>
+          hatch: a long queue, about 2 vehicles or more</span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="inline-note">The three plates replay the same vehicles on the same demand pattern;
+      only the controller differs.</p>
+    </div>
+    <aside class="margin-note">
+      The three plates replay the same vehicles on the same demand pattern; only the controller
+      differs, so a difference between plates is a difference in control. Waiting is read live,
+      per vehicle present, not from trip times.
+    </aside>
+  </section>
+
+  <section class="block">
+    <div>
+      <div class="section-head"><span class="num">&sect; 2</span><h2>One decision, explained</h2><span class="rule"></span></div>
+      <p class="note">Integrated gradients on a decision the PPO policy actually took: the chosen
+      action's score attributed to each observation entry, with an empty junction as the baseline.
+      Association, not causation.</p>
+      <div class="picks" id="picks"></div>
+      <div class="explain-box">
+        <div class="specimen">
+          <div class="specimen-head">
+            <span class="no" id="specimen-no">01</span>
+            <span class="label">Decision</span>
+            <span class="of">of __COUNT__ recorded</span>
+          </div>
+          <dl class="decision" id="decision"></dl>
+        </div>
+        <div>
+          <div class="bars-head"><span>Observation entry</span><span>Attribution</span></div>
+          <div class="bars" id="bars" role="img" aria-label="attribution bars for the selected decision"></div>
+          <p class="reading" id="reading"></p>
+        </div>
+      </div>
+    </div>
+    <aside class="margin-note">
+      Bars are signed: right of centre adds to the score of switching, left of centre subtracts.
+      The eight largest entries are shown, out of the full observation vector.
+    </aside>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Source: the recorded run behind <code>docs/evaluation-comparison.md</code>. The waiting figure on
+    each plate is the waiting time of the vehicles present at that instant, divided by how many are
+    present; it is a live reading during the episode, not the trip-based mean waiting time used in the
+    report.
+  </div>
+</footer>
+
+<script>
+__JS__
+</script>
+</body>
+</html>
