@@ -93,9 +93,15 @@ python scripts/reproduce.py --quick     # checks, the five-seed comparison, the 
 python scripts/reproduce.py             # the same plus training and the coupled-network study
 ```
 
-Each stage prints what it is doing and stops on the first failure. `--quick` uses the committed
-checkpoints and takes a few minutes; the full run retrains both policies and takes about half an
-hour. The final document, report plus appendices, is written to `docs/final-report.pdf`.
+Each stage prints what it is doing and stops on the first failure. Measured on a clean clone:
+`--quick` takes about two and a half minutes (environment checks, the five-seed comparison, the
+explanations, the ablation, the report), and the full run takes about ten minutes because it retrains
+both policies from scratch. Both end by writing `docs/final-report.pdf`.
+
+Two notes. `--skip-network` keeps the committed network files untouched: rebuilding them rewrites
+the generation timestamp and the absolute paths inside the XML, so the content is identical but the
+files show as modified. And the training seeds are fixed, so retraining reproduces the published
+numbers exactly rather than approximately.
 
 ## Running an episode
 
