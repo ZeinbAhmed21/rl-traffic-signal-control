@@ -9,10 +9,10 @@ controllers. Every controller gets the same vehicles for a given seed, so the se
 
 | Profile | fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 43.6 ± 1.7 |
-| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 44.6 ± 2.4 |
-| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 66.9 ± 18.8 |
-| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 52.0 ± 2.9 |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 38.7 ± 2.6 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 41.5 ± 2.5 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
 
 ## All four measurements
 
@@ -20,28 +20,31 @@ controllers. Every controller gets the same vehicles for a given seed, so the se
 | --- | --- | --- | --- | --- |
 | low | fixed-time | 0.29 ± 0.02 | 452 ± 23 | 176.1 ± 3.6 |
 | low | PPO | 0.17 ± 0.02 | 468 ± 26 | 145.6 ± 6.0 |
-| low | DQN | 0.17 ± 0.01 | 452 ± 20 | 143.5 ± 4.1 |
+| low | DQN | 0.15 ± 0.01 | 464 ± 15 | 138.8 ± 4.4 |
 | moderate | fixed-time | 0.76 ± 0.06 | 1122 ± 93 | 181.7 ± 4.0 |
 | moderate | PPO | 0.44 ± 0.04 | 1120 ± 45 | 149.2 ± 2.0 |
-| moderate | DQN | 0.43 ± 0.03 | 1130 ± 66 | 147.3 ± 2.5 |
+| moderate | DQN | 0.39 ± 0.02 | 1138 ± 81 | 144.5 ± 2.7 |
 | heavy | fixed-time | 1.90 ± 0.09 | 2239 ± 125 | 200.0 ± 4.5 |
 | heavy | PPO | 1.29 ± 0.10 | 2239 ± 95 | 170.2 ± 7.2 |
-| heavy | DQN | 1.41 ± 0.41 | 2213 ± 53 | 174.7 ± 20.4 |
+| heavy | DQN | 1.20 ± 0.08 | 2262 ± 114 | 165.6 ± 4.9 |
 | asymmetric | fixed-time | 1.43 ± 0.11 | 1960 ± 76 | 193.7 ± 3.1 |
 | asymmetric | PPO | 0.93 ± 0.07 | 1936 ± 93 | 162.8 ± 1.8 |
-| asymmetric | DQN | 0.86 ± 0.11 | 1920 ± 67 | 157.4 ± 3.3 |
+| asymmetric | DQN | 0.81 ± 0.07 | 1946 ± 73 | 155.9 ± 2.0 |
 
 ## Is PPO better than DQN, or are they level?
+
+Both were trained for 110 episodes. The first version of this page compared a 100-episode DQN
+against a 110-episode PPO and found them level; with the budgets matched, the comparison changes.
 
 Paired difference in waiting time, PPO minus DQN, one pair per seed, with the paired t statistic
 (5 pairs, |t| below 2.776 means the difference is not distinguishable from seed noise):
 
 | Profile | mean difference [s] | sd | t | reading |
 | --- | --- | --- | --- | --- |
-| low | +2.0 | 3.2 | +1.42 | level within seed noise |
-| moderate | +1.9 | 2.3 | +1.89 | level within seed noise |
-| heavy | -4.0 | 13.8 | -0.64 | level within seed noise |
-| asymmetric | +5.1 | 3.5 | +3.19 | DQN better |
+| low | +6.9 | 2.3 | +6.71 | DQN better |
+| moderate | +5.1 | 3.6 | +3.16 | DQN better |
+| heavy | +4.4 | 4.8 | +2.07 | level within seed noise |
+| asymmetric | +6.9 | 1.4 | +11.00 | DQN better |
 
 ## What this says
 
@@ -49,12 +52,16 @@ Every learned controller beats the fixed-time plan on every profile, and the gap
 seed spread: the learned controllers sit 30 to 50 seconds per vehicle below the fixed plan, while their
 own standard deviation over five seeds is a few seconds.
 
-PPO and DQN are not distinguishable from each other on low, moderate or heavy demand at five seeds: the
-paired difference is between one and five seconds per vehicle, with a standard deviation as large as
-the difference itself. Only on asymmetric demand do they separate, and there DQN is better by 5.1 s
-per vehicle (t = 3.19). So the finding is that the two algorithms are level on three of the four
-profiles and DQN leads on the fourth, not that one dominates the other. The heavy profile is also
-where DQN is least stable: its standard deviation over seeds is 18.8 s against 6.0 s for PPO.
+At a matched budget DQN waits less than PPO on all four profiles, and the difference is larger than
+the seed noise on three of them: 6.9 s per vehicle on low, 5.1 s on moderate, 6.9 s on asymmetric,
+each with a paired t well above the 2.776 threshold. On heavy demand the difference is 4.4 s with
+t = 2.07, which is inside the noise, so the honest reading is "DQN leads on three profiles and is
+level on the fourth".
+
+That is a change from the first version of this page, and the cause is the training budget, not the
+evaluation: the earlier DQN had 100 episodes against PPO's 110, and on heavy demand it was also far
+less stable across seeds (standard deviation 18.8 s, against 3.9 s at the matched budget). A tenth of
+the budget was enough to make the two algorithms look equal.
 
 ![comparison](comparison.png)
 
