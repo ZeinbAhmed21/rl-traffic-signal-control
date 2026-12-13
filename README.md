@@ -85,6 +85,18 @@ its own, and you can check that it does:
 python -c "from rltsc.env import find_sumo_binary; print(find_sumo_binary())"
 ```
 
+## Run the whole project in one command
+
+```bash
+pip install -r requirements.txt
+python scripts/reproduce.py --quick     # checks, the five-seed comparison, the explanations, the report
+python scripts/reproduce.py             # the same plus training and the coupled-network study
+```
+
+Each stage prints what it is doing and stops on the first failure. `--quick` uses the committed
+checkpoints and takes a few minutes; the full run retrains both policies and takes about half an
+hour. The final document, report plus appendices, is written to `docs/final-report.pdf`.
+
 ## Running an episode
 
 ```bash

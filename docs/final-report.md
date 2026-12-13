@@ -1,0 +1,1259 @@
+# Reinforcement Learning project: traffic signal control with four agents
+
+Final report, Phase 2 and Phase 3.
+
+Faculty of Computers and Information, Helwan National University.
+
+| | |
+| --- | --- |
+| Team member | Zeinab Ahmed (931230127) |
+| Repository | https://github.com/ZeinbAhmed21/rl-traffic-signal-control |
+| Code state | branch `feature/reward-v2`; it reaches `main` when the open pull request is merged |
+| Simulation | SUMO 1.29, 2 x 2 grid, four signalised junctions |
+
+This document is the implementation report followed by its appendices. The main report is the
+argument; the appendices are the measurements it refers to, kept in full so every number in the
+report can be traced to the run that produced it.
+
+
+\newpage
+
+# Implementation report
+
+Intelligent adaptive traffic signal control with multi-agent reinforcement learning, studied in
+simulation. This report covers what was built, how it was evaluated, what the measurements show, and
+what the limits are. Every number here comes from a run that is reproducible with the commands in the
+last section.
+
+## 1. What the project set out to do
+
+Four signalised intersections in a 2 x 2 grid, one learning agent per junction, one shared policy,
+with the agents observing their own approaches and selected neighbouring queues. The aim was to
+compare a learned controller against a fixed-time plan on waiting time, queue length, throughput and
+travel time, and to explain what the learned policy responds to.
+
+## 2. The environment
+
+**Network.** Four four-way junctions 400 m apart, two lanes per direction at 50 km/h, eight external
+entry and exit legs. The network and its signal programs are committed, so nothing has to be
+regenerated to run the project. `net/build_network.py` regenerates both and checks every movement.
+
+**Signal stages.** Each junction runs four green stages, each followed by a 3 s yellow clearance:
+
+| Stage | Movements served |
+| --- | --- |
+| 0 | north-south through and right |
+| 1 | north-south left |
+| 2 | east-west through and right |
+| 3 | east-west left |
+
+Every turn movement is served in exactly one stage, and no stage mixes conflicting approaches; the
+build script fails if either invariant breaks.
+
+**Agents.** Four, one per junction, with their own observations and actions. One policy is shared
+across all four, so the same parameters read each junction's observation and produce that junction's
+action.
+
+**Observation, 17 values per agent.** Queue length and accumulated waiting time on each of the four
+approaches (8), the current green stage as a one-hot vector (4), elapsed green time (1), and the
+queues on the two neighbouring links in and out of the junction (4).
+
+**Action, 2 values.** Keep the current green stage, or request the next one. `legal_actions()` masks
+the switch until the minimum green has elapsed.
+
+**Safety, enforced independently of the policy.** A green lasts at least the minimum green; every
+switch passes through the 3 s clearance; stages only run in cycle order; a green is forced to switch
+at the maximum green, which is also the duration written into the program, so the simulator enforces
+the ceiling even if a controller stops asking.
+
+**Reward.**
+
+    R_t = -(alpha * waiting + beta * queue + switch cost)
+
+with the waiting term the mean accumulated waiting time per vehicle on the junction's approaches
+divided by 60 s, the queue term the mean halting vehicles per approach lane divided by 10 vehicles,
+and the switch cost a constant charged for switching stage in that interval (zero in the first
+experiments, 0.3 and 1.5 in the second attempt).
+
+**Demand.** Four profiles, generated from the seed before the simulation starts, so every controller
+sees identical traffic for a given seed:
+
+| Profile | Offered flow |
+| --- | --- |
+| low | 480 veh/h |
+| moderate | 1200 veh/h |
+| heavy | 2400 veh/h |
+| asymmetric | 2000 veh/h, 1600 of them on the east-west corridor |
+
+**Measurements.** Mean waiting time and mean travel time from the simulator's per-vehicle trip
+records, mean queue length from sampling the signalised approach lanes every decision interval, and
+throughput from the trips finished inside the measured window. A 900 s episode is measured over its
+last 600 s, so the numbers describe steady traffic rather than an empty grid.
+
+## 3. Controllers
+
+| Controller | Description |
+| --- | --- |
+| fixed-time | every stage gets the same green time (25 s), a 112 s cycle |
+| fixed-short | the shortest legal cycle: switch at the earliest legal moment, 18 s green, 84 s cycle |
+| minimum-cycle | the same thing as a three-line reference controller, used to identify degenerate policies |
+| PPO | one shared actor-critic network, clipped objective, generalised advantage estimation, masked actions |
+| DQN | one shared Q-network, replay buffer, target network, epsilon-greedy, masked behaviour and targets |
+
+## 4. Evaluation method 1: paired multi-seed comparison
+
+Every controller on every profile over five seeds, paired by seed so the traffic is identical.
+Waiting time in seconds per vehicle, mean and standard deviation:
+
+| Profile | fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 38.7 ± 2.6 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 41.5 ± 2.5 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
+
+Both learned controllers beat the fixed plan everywhere, by 30 to 50 s per vehicle, far more than the
+seed spread. At a matched training budget (110 episodes each) DQN waits less than PPO on all four
+profiles: 6.9 s per vehicle on low, 5.1 s on moderate and 6.9 s on asymmetric, each with a paired t
+above the 5-pair critical value of 2.776, and 4.4 s on heavy demand where t = 2.07 keeps it inside the
+noise. An earlier version of this table compared a 100-episode DQN with a 110-episode PPO and read
+the two algorithms as level; the tenth of a budget was enough to hide the difference, and on heavy
+demand it also made DQN look far less stable than it is (18.8 s standard deviation, against 3.9 s at
+the matched budget).
+
+## 5. Evaluation method 2: coordination ablation
+
+The same PPO recipe trained with the four neighbouring-queue entries zeroed. It reproduces the full
+policy to the last decimal on all five seeds and all four profiles, and the check rules out a wiring
+fault:
+
+| Check | Result |
+| --- | --- |
+| does the environment switch work? | neighbour entries non-zero in 80 of 81 sampled states when enabled, 0 of 81 when disabled |
+| how much do those entries move the full policy's switch probability? | mean 0.0004, largest 0.0030, decisions moved by more than 0.01: 0 of 240 |
+| do the two independently trained policies agree? | 240 of 240 decisions identical |
+
+So explicit coordination through neighbouring queues adds nothing measurable on this grid. The
+plausible reasons: 400 m links mean queues rarely spill back across a junction at these demand levels,
+the junctions are identical and share one policy, and the four stages already give every approach a
+fair share of green.
+
+## 6. Explainability
+
+**Permutation importance.** Each of the 17 observation entries is shuffled across 250 real decisions,
+20 times, and the change in the probability of switching is recorded. The current stage one-hot
+dominates (0.0067 for stage 0), the queue and waiting entries follow at 0.001 and below, and the
+neighbouring-queue entries sit at the bottom, consistent with the ablation.
+
+**Integrated gradients.** On a congested decision the switch is attributed mainly to `waiting_south`
+and `queue_south`; on a calm decision the current stage one-hot dominates and the approach queues are
+empty. Both describe association, not causation.
+
+**The caveat that matters.** The permutation importances are all close to zero because the policy is
+saturated: it asks to switch in 100% of sampled decisions. That finding is the next section.
+
+**What the explanations changed in the project.** Before running them the working reading of the
+results was the flattering one: PPO beat the fixed-time plan by 14 s per vehicle at moderate demand
+(76.34 to 62.34), the reward curve was rising, and the policy was described as learning when to
+switch. The explanations were run to show why it switched, and they showed the opposite. Permutation
+importance put the neighbouring-queue entries at the bottom (0.0004 mean change in switch
+probability, largest 0.0030), integrated gradients attributed the decisions to the current-stage
+one-hot and the served approach, and the switch probability was flat at 0.954 to 0.975 across every
+state. Nothing in the state was deciding anything.
+
+That result sent the project back to the environment three times: a positive switching cost (0.3,
+then 1.5), a longer minimum green (18 s), and finally demand that changes inside the episode. It also
+produced the check that settles the question, a three-line minimum-cycle controller, which reproduces
+the learned policy to the last decimal on all four profiles and both seeds. The gain over the
+fixed-time plan is real and it belongs to the short cycle, not to the learning. Without the
+explanations the report would have claimed adaptation that a timer provides just as well, and the
+course would have had a correct-looking result with the wrong explanation attached.
+
+## 7. What the learned policies actually do
+
+The trained PPO policy asks to switch in every decision: across 500 real decisions the switch
+probability stayed between 0.954 and 0.975. The environment masks that request during the minimum
+green and the clearance, so the behaviour is the shortest legal cycle. A three-line hand-written
+controller reproduces its numbers exactly on all four profiles and both seeds, eight episodes out of
+eight identical to the last decimal.
+
+That means the gain over the fixed-time plan is the **cycle length**, not adaptation to traffic: the
+112 s plan is far too long for this demand, and the shortest legal cycle is close to what an engineer
+would pick.
+
+**Second attempt.** Minimum green raised to 18 s, switching cost 0.3 and then 1.5, PPO retrained from
+scratch each time, with both fixed baselines re-run under the same rules:
+
+| Profile | fixed-long | fixed-short | PPO cost 0.3 | PPO cost 1.5 |
+| --- | --- | --- | --- | --- |
+| low | 82.49 | 67.53 | 67.53 | 67.53 |
+| moderate | 76.34 | 62.34 | 62.34 | 62.34 |
+| heavy | 95.51 | 83.82 | 83.82 | 83.82 |
+| asymmetric | 81.51 | 69.29 | 69.29 | 69.29 |
+
+Both retrained policies equal the fixed-short column to the last decimal. At the higher cost the
+network's output is constant in every state (0.892 to 0.893), so it stopped reading the observations
+altogether.
+
+**Third attempt: demand that changes within the episode.** Every experiment above held demand
+constant, so there was nothing for a policy to respond to. Two profiles now change inside the
+episode: `surge`, with 400 veh/h per entry on the east-west corridor for 300 s in the middle, and
+`flip`, where the heavy direction swaps at the halfway point. PPO retrained on both, five seeds, same
+rules:
+
+| Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
+| --- | --- | --- | --- | --- |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 to 127.7 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 to 149.2 |
+
+The learned policy is the fixed-short plan again, to the last decimal, with a constant switch
+probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
+margins, is 40 to 72 s per vehicle worse.
+
+**The reading the evidence supports.** On this grid, at these demand levels, a short fixed cycle is
+close to the best available control, and it stays that way when the demand varies within the episode.
+Four learning runs with three reward settings landed on the same corner of the action space, and the
+fixed-short plan alone recovers most of the gap (76.34 to 62.34 s at moderate demand).
+
+## 8. Multi-agent framing
+
+Four agents, each with its own 17-value observation and its own two-action set, sharing one set of
+policy parameters.
+
+### What each agent owns, sees and decides
+
+| Agent | Owns | Sees (17 values) | Decides | Paid for |
+| --- | --- | --- | --- | --- |
+| `J00` | the signal program of junction J00 and nothing else | its own four approach queues, its own four approach waiting times, its own current stage (one-hot), its own green elapsed, and the incoming and outgoing queue of `J01` and `J10` | every 5 s: keep the green stage it is serving, or move to the next one | its own junction's waiting term and queue term |
+| `J01` | junction J01 | the same layout, with `J00` and `J11` as its neighbours | the same two actions | its own junction |
+| `J10` | junction J10 | the same layout, with `J00` and `J11` as neighbours | the same two actions | its own junction |
+| `J11` | junction J11 | the same layout, with `J01` and `J10` as neighbours | the same two actions | its own junction |
+
+No agent can touch another agent's signal, read another agent's internal state, or act outside the
+safety limits: the environment masks any action that would break a minimum green, a clearance or a
+conflicting stage, and each agent's action is applied to its own junction only.
+
+**Why the four roles are identical, on purpose.** The four junctions are geometrically identical, run
+the same eight-state program, and expose the same observation layout, so the roles are identical by
+design and not by omission: there is nothing for one junction to own that another does not, and giving
+them different observation layouts would only add parameters without adding information. What differs
+between the agents is the traffic in front of them, and that is the input that separates their
+decisions. Section 12 of this report and `decision-trace.md` show what happened when they were given
+the same policy: the roles stayed identical and the behaviour did too. Making the roles genuinely
+different needs the junctions to differ first: shorter links so queues spill back, demand that is not
+symmetric, and per-junction rewards that price the spillback a junction causes.
+
+The coupled-network study in section 13 is the other half of that answer: it builds the condition
+under which the agents can actually block one another, and measures what happens.
+
+The comparison in section 5 is a measurement of how they interact: with a shared policy and
+independent observations, the agents make independent decisions, and on this grid independent
+decisions are as good as any coordination the neighbouring observations could provide.
+That is one of the listed outcomes of the brief (agents that make independent decisions within the
+environment) and it is measured here rather than assumed.
+
+The decision-level evidence is in `decision-trace.md`: one episode recorded at every decision
+instant for all four agents, with each agent's observation, the policy's switch probability and the
+action it took. It shows the architecture working as four separate decision-makers, and it also shows
+what the learned behaviour does to them. Under the trained policy the four agents were in different
+stages in 0 of 120 decision instants and switched 40 times each, at the same instants, with the
+served approaches empty; under the queue-pressure rule in the same episode they diverged in 75 of
+120. Independent decision-makers, identical decisions: that is the finding, not a defect in the trace.
+
+## 9. Limitations
+
+- The learned controllers are not adaptive in this environment, and adding demand that changes within
+  the episode did not change that. What would plausibly make adaptation pay: shorter links so queues
+  spill back across junctions, a stronger asymmetric shift, more than four stages with protected
+  movements that can be skipped, or a reward that charges the lost time of each clearance explicitly.
+- The queue-pressure reference is a single simple rule at three margins, not a tuned controller, so
+  its poor result bounds one design rather than all adaptive rules.
+- Two seeds for the first comparison, five for the second; the PPO and DQN ranking is not settled.
+- Both learned controllers were trained for 110 episodes; the earlier 100-episode DQN made the two
+  algorithms look level when the matched comparison puts DQN ahead on three of four profiles.
+- The ablation was run on the saturated policy, so its conclusion holds for that policy; a policy
+  that actually used its observations could behave differently.
+- The coupled-network study (section 13) uses three seeds and a single coupling strength, 150 m, so
+  its ranking of the three controllers that land within a second of each other is not settled.
+- Everything is simulation. No field data, no calibration against a real junction.
+
+## 10. Running it
+
+```bash
+pip install -r requirements.txt
+python scripts/check_environment.py                       # checks, about ten seconds
+python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
+python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt --profiles low,moderate,heavy,asymmetric --seed 42
+python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
+python scripts/explain.py                                 # the two explanations
+python scripts/ablation_check.py                          # the ablation check
+python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
+python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
+```
+
+## 11. Where everything lives
+
+| Path | Content |
+| --- | --- |
+| `net/` | network sources, generated network and signal programs, build script |
+| `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
+| `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, frame capture |
+| `checkpoints/` | trained PPO and DQN policies, including the second attempt |
+| `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
+| `runs/` | generated per-episode output, not tracked |
+
+## 12. Where the implementation stands, and what is left
+
+This section is a status page, written so a reader can see what is finished and what is not without
+reading the rest of the report.
+
+**Built and working.**
+
+| Piece | State |
+| --- | --- |
+| 2×2 grid with four signalised junctions, 400 m links | built, generated from `net/build_network.py` |
+| Environment: per-junction observation, two actions, safety limits | built, `scripts/check_environment.py` passes |
+| Six demand profiles, two of them changing inside the episode (`surge`, `flip`) | built |
+| Controllers: fixed-time, fixed-short, minimum-cycle, queue-pressure, random, PPO, DQN | built |
+| Training: PPO and DQN, five PPO checkpoints, one DQN checkpoint | built, checkpoints in the repository |
+| Evaluation method 1: paired multi-seed comparison | built, `evaluate_all.py`, five seeds |
+| Evaluation method 2: coordination ablation | built, `ablation_check.py` |
+| Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
+| Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
+| Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
+| Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
+| Written report and five supporting pages | built |
+
+**Not done, in the order it costs marks.**
+
+1. The work is on a branch with pull requests open; nothing is on `main` yet. The repository the
+   course sees is therefore empty of this work until the merge decision is taken.
+2. No submission has been made anywhere, and the course form has not been filled in.
+3. The team is four names in the Phase 1 submission where the brief asks for six.
+4. The Phase 2 deliverables are not yet assembled in a Drive folder for the course: report,
+   presentation, demo, code archive.
+5. The written roles-and-responsibilities statement for the four agents is thin: the report explains
+   what each agent does mechanically, not who was responsible for what in the team.
+6. A presentation deck does not exist yet.
+
+**What would strengthen the result rather than pad it.** A third seed set on the first comparison,
+and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the
+exception. The matched training budget for DQN and the coupled network were on this list; both are
+now done, in section 4 and section 13.
+
+## 13. The coupled network: what interaction costs, and what it buys
+
+Everything above runs on a grid whose junctions are 400 m apart, where a queue never reaches the
+next junction. That makes the multi-agent question unanswerable: if no agent can hurt another, the
+agents cannot have anything to coordinate about. This section reports a second network built to
+answer it, with junctions 150 m apart, 1900 veh/h spread unevenly over the eight entries, most
+traffic continuing straight, and an optional reward that charges each junction for the queue it
+pushes onto its own outgoing links. Full detail, tables and reproduction commands are in
+`coupled-network.md`.
+
+**What interaction costs.** The queue-pressure rule, already the weakest hand-written rule on the
+loose grid (40 to 72 s per vehicle worse than the short fixed plan), collapses on the coupled
+network: 144.46 s per vehicle against 55.47 for the minimum cycle, with a mean queue 2.8 times as
+long. A rule that looks only at its own approaches cannot see that it is pushing a queue into the
+junction behind it, and at 150 m that queue arrives.
+
+**What it buys, measured.** Nothing that the minimum cycle does not already give. Six controllers
+were compared over three seeds: the fixed plan at 85.86 s per vehicle, a short fixed plan at 57.13,
+the minimum cycle at 55.47, the pressure rule at 144.46, the shared PPO policy at 55.47 and four
+per-junction PPO policies at 55.47. The learned policies land on the minimum cycle to the last
+decimal again, and giving each junction its own policy with its own spillback weight changes the
+weights without changing the behaviour.
+
+**The four agents never differ.** Under every deterministic controller, in every seed, the four
+junctions served different stages in 0.0% of decision instants. The only controller whose agents
+differ is the pressure rule, at 87.9%, and it is the worst of the six. Together with the lockstep
+finding in `decision-trace.md` (0 of 120 instants under the learned policy on the loose grid), this
+is one conclusion rather than two coincidences: with a symmetric four-stage program and demand heavy
+enough that every approach always has vehicles, "switch when the minimum green allows" is the same
+answer at every junction, and no amount of per-junction reward weight changes an answer that is
+already optimal for the junction's own objective.
+
+**Why it is still worth reporting.** The brief asks how the agents interact, cooperate, compete or
+decide independently. This section answers it with measurements rather than assertions: they can
+interact (89 s per vehicle of damage when a rule ignores it), they do decide independently (four
+observations, four actions, 88% divergence under pressure), and under this program and this demand
+they converge. A negative result about learning, documented with its numbers, is worth more than a
+weak positive one, and it identifies the condition that would have to change for coordination to
+pay: shorter links still, or demand high enough that blocking is the normal case rather than the
+exception.
+
+
+
+## Appendix A: The coupled network: what changes when a queue reaches the next junction
+
+The main study runs on a 2 x 2 grid whose junctions are 400 m apart. At the demand levels used
+there, a queue never reaches the junction behind it, so no agent can hurt another one and there is
+nothing for coordination to fix. This study builds the same grid with the junctions 150 m apart,
+gives each junction a different load, and charges each junction for the queue it pushes onto its own
+outgoing links. Everything else is the same: four agents, the same four-stage signal program, the
+same safety rules, PPO as the learning method, waiting time as the measurement.
+
+![coupled comparison](coupled-comparison.png)
+
+## What was built
+
+| Piece | Change from the main study |
+| --- | --- |
+| Network | `net/build_network.py --spacing 150` writes `grid2x2-short.net.xml` and its signal programs: same topology, junctions 150 m apart, external legs 112.5 m |
+| Demand | new profile `coupled`: 1900 veh/h spread unevenly across the eight entries (400, 400, 400, 200, 200, 100, 100, 100), with 75% of vehicles biased towards continuing straight instead of turning out at the first exit |
+| Reward | an optional spillback term, one weight per junction, charging the queued vehicles on the links leaving that junction |
+| Policies | the shared policy, and one policy per junction trained with different spillback weights (0, 0.5, 1, 2) |
+| Measurement | waiting time per vehicle, mean queue, and the share of decision instants in which the four junctions were serving different stages |
+
+The four per-junction checkpoints are genuinely different networks: the largest weight difference
+between any two of them is 0.56 to 0.59, and each was trained for 110 episodes.
+
+## Results
+
+Three seeds, 900 s episodes, measured over the last 600 s.
+
+| Controller | Waiting time (s/veh) | Per seed | Mean queue | Instants where the four junctions differed |
+| --- | --- | --- | --- | --- |
+| fixed-time plan, 112 s cycle | 85.86 | 74.48 / 88.44 / 94.67 | 1.31 | 0.0% |
+| fixed, 12 s green | 57.13 | 50.27 / 55.52 / 65.59 | 0.85 | 0.0% |
+| minimum cycle | 55.47 | 51.45 / 51.55 / 63.41 | 0.82 | 0.0% |
+| queue-pressure rule | 144.46 | 138.89 / 134.49 / 159.99 | 2.32 | 87.9% |
+| PPO, one shared policy | 55.47 | 51.45 / 51.55 / 63.41 | 0.82 | 0.0% |
+| PPO, one policy per junction | 55.47 | 51.45 / 51.55 / 63.41 | 0.82 | 0.0% |
+
+## Finding 1: a controller that ignores what it pushes downstream actively hurts here
+
+The queue-pressure rule switches a junction to whichever of its approaches is busier. On the loose
+grid it was already the weakest of the hand-written rules, 40 to 72 s per vehicle worse than the
+short fixed plan on the two varying-demand profiles. On the coupled network it is catastrophic:
+144.46 s per vehicle against 55.47 for the minimum cycle, 2.6 times worse, and its mean queue is
+nearly three times as long.
+
+The mechanism is visible in the number, not inferred: at 150 m a queue that a junction does not
+clear reaches the junction behind it, and a rule that only looks at its own approaches has no way to
+know it is blocking the neighbour. Every switch it makes to serve its own busier approach pushes the
+problem upstream. This is the argument for coordination in one measurement, and it is the reason the
+coupled network was worth building: on the loose grid the same rule was merely mediocre, and the
+question of whether interaction matters could not be answered.
+
+## Finding 2: the four agents still never differ
+
+Under every deterministic controller in this table the four junctions served different stages in
+**0.0%** of decision instants. Not a small number: zero, in every seed, for the fixed plans, the
+minimum cycle, the shared policy, and the four per-junction policies with different reward weights.
+
+That is not a bug in the environment or in the measurement. The four junctions run the same program,
+the demand is heavy enough that every approach always has vehicles waiting, and the shortest legal
+cycle serves every approach at the same rate everywhere. When the correct action is "switch as soon
+as the minimum green allows" at all four junctions, four independent agents will take that action at
+the same instants, whether they share one network or have four different ones. The per-junction
+policies differ in their weights and agree in what they do.
+
+Read together with the main study, the two results are one conclusion rather than two coincidences.
+On the loose grid the learned policy sat on the minimum cycle and the trace showed 0 of 120 decision
+instants with differing stages; here the same lockstep appears under six controllers and survives
+giving each junction its own policy and its own reward. Symmetry in the program, not a defect in the
+learning, is what produces identical behaviour.
+
+The pressure rule is the counter-example that proves the point: it is the only controller whose
+agents differ (87.9% of instants) and it is by far the worst. Differing is not the same as
+coordinating, and it is not automatically good.
+
+## What this means for the multi-agent requirement
+
+The brief asks for a demonstration of how the agents interact, cooperate, compete or make
+independent decisions. What this study establishes, with numbers:
+
+- the agents **can** interact: on a network where a queue reaches the next junction, one junction's
+  decisions change another's state, and a rule that ignores this loses 89 s per vehicle;
+- the agents **do** decide independently: four separate observations, four separate actions, and a
+  controller (pressure) in which they demonstrably take different actions 88% of the time;
+- the learned agents **converge**: given this program and this demand, independent decision-making
+  and one shared policy produce the same behaviour, and neither beats a three-line minimum cycle.
+
+That is a negative result about learning, and it is documented as one rather than dressed up. It is
+also a positive result about the environment: the coupling experiment shows the condition under
+which coordination would start to matter, and it is not the condition the main study runs in.
+
+## Limits
+
+- Three seeds here against five in the main study; the spread is large (the fixed plan ranges over
+  20 s per vehicle across seeds), so the ranking of the three near-identical controllers is not
+  settled and is not claimed.
+- One coupling strength: 150 m. A shorter spacing, or higher demand, would make blocking more
+  frequent and could change the picture.
+- The spillback weights were tried as 0, 0.5, 1 and 2 per junction. That is one family of settings,
+  not a search.
+- The pressure rule was not retuned for the coupled network; it is the same rule as in the main
+  study, which is the point of the comparison, but a rule designed with downstream queues in view
+  would do better.
+
+## Reproduce
+
+```bash
+python net/build_network.py --spacing 150 --suffix=-short
+python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.5,1,2 \
+    --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
+python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.5,1,2 --per-agent \
+    --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
+python scripts/evaluate_coupled.py --seeds 1,2,3 --out runs/coupled.json
+python scripts/plot_coupled.py
+```
+
+
+## Appendix B: The four agents, decision by decision
+
+Each junction is its own agent. Every 5 simulated seconds each of the four agents reads its
+own observation vector, asks the same shared policy a question, and acts on its own answer.
+Nothing in the loop forces them to agree: an agent can switch while its neighbour keeps
+serving the same green, and the pressure rule below does exactly that.
+
+Both traces come from the same episode settings as the report: `moderate` demand, seed
+42, 900 s, plotted from 300 s so the demand is warm. Each run
+records 480 individual decisions in the plotted window.
+
+## The trained policy
+
+![decision trace](decision-trace.png)
+
+Top panel: the green stage each agent served, with a short grey gap for every yellow
+clearance, and a black tick wherever that agent chose to switch rather than keep. Middle
+panel: the policy's own probability of switching, asked separately for each junction at
+each decision. The four probability curves sit exactly on top of each other, which is why
+one colour is visible: at every decision instant the four agents held the same stage for the
+same length of time and read the same queues, so the policy answered identically four times.
+Bottom panel: vehicles queued at that junction's four approaches.
+
+## The queue-pressure rule, same episode, same seed
+
+![decision trace under the pressure rule](decision-trace-pressure.png)
+
+This is the rule from `evaluation-comparison.md`: switch when the approaches that are
+currently red are busier than the ones being served. It reads the same observation vector
+and decides per junction with no shared policy.
+
+## One decision instant, all four agents
+
+At t = 400 s under the trained policy, each agent was asked at the same moment and
+answered for itself:
+
+| agent | stage | green held (s) | queue N/E/S/W | neighbour queue | action |
+|---|---|---|---|---|---|
+| J00 | 2 | 12 | 0/0/0/0 | 0 | switch |
+| J01 | 2 | 12 | 0/0/0/0 | 0 | switch |
+| J10 | 2 | 12 | 0/0/0/0 | 0 | switch |
+| J11 | 2 | 12 | 0/0/0/0 | 0 | switch |
+
+## Every switch the trained policy made
+
+First 12 of 160 switch decisions in the plotted window:
+
+| t (s) | agent | stage | green held (s) | queue N/E/S/W | neighbour queue |
+|---|---|---|---|---|---|
+| 310 | J00 | 0 | 12 | 0/0/0/1 | 0 |
+| 310 | J01 | 0 | 12 | 0/0/0/0 | 0 |
+| 310 | J10 | 0 | 12 | 0/0/0/0 | 0 |
+| 310 | J11 | 0 | 12 | 0/0/0/0 | 0 |
+| 325 | J00 | 1 | 12 | 0/0/0/1 | 0 |
+| 325 | J01 | 1 | 12 | 0/0/0/0 | 0 |
+| 325 | J10 | 1 | 12 | 0/0/0/0 | 0 |
+| 325 | J11 | 1 | 12 | 0/0/0/0 | 0 |
+| 340 | J00 | 2 | 12 | 0/0/0/0 | 0 |
+| 340 | J01 | 2 | 12 | 0/0/0/0 | 0 |
+| 340 | J10 | 2 | 12 | 0/0/0/0 | 0 |
+| 340 | J11 | 2 | 12 | 0/0/0/0 | 0 |
+
+## What the traces actually show
+
+Two things, and the second one is the uncomfortable one.
+
+**The architecture is four independent decision-makers.** Each junction has its own
+observation, its own legal actions, and its own action every 5 s. The pressure rule shows
+what independent decisions look like when the state drives them: the four junctions
+diverged in 75 of 120 decision instants, switching J00 2, J01 2, J10 3, J11 1 times
+in the window.
+
+**The learned policy collapses them into lockstep.** Under PPO the four agents were in
+different stages in 0 of 120 decision instants, and each of the four
+switched 40 times at the same instants. The cause is visible in the
+table above: the queue on the served approaches is at or near zero when the switch happens,
+so the decision does not depend on the traffic at all. Each agent simply holds its green
+for the minimum and then switches, and because the grid is symmetric and the policy is
+shared, all four do it together. Mean queue per junction over the window: J00 0.5, J01 0.4, J10 0.3, J11 0.2 vehicles,
+against J00 1.0, J01 1.3, J10 0.7, J11 1.1 under the pressure rule.
+
+This is the same finding as `what-the-policy-learned.md` and `explainability.md`, reached
+from the other end: a three-line minimum-cycle controller reproduces the learned policy
+exactly, and the trace shows why. The neighbour queues are in the observation and the
+attribution puts almost no weight on them, so the information needed for coordination is
+available and unused.
+
+For the project this means the agents demonstrably interact with the environment and decide
+independently in code, but the behaviour they learned is not coordination. The pressure rule
+is the comparison that shows what a state-driven, non-identical set of decisions looks like
+in the same grid.
+
+
+## Appendix C: Evaluation method 1: paired multi-seed comparison
+
+5 seeds per profile (1, 2, 3, 4, 5), four demand profiles, three
+controllers. Every controller gets the same vehicles for a given seed, so the seeds are paired.
+900 s simulated, measured over the last 600 s. Values are mean and standard deviation over the
+5 seeds.
+
+## Mean waiting time [s per vehicle]
+
+| Profile | fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 38.7 ± 2.6 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 41.5 ± 2.5 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
+
+## All four measurements
+
+| Profile | Controller | Queue [veh/lane] | Throughput [veh/h] | Travel time [s] |
+| --- | --- | --- | --- | --- |
+| low | fixed-time | 0.29 ± 0.02 | 452 ± 23 | 176.1 ± 3.6 |
+| low | PPO | 0.17 ± 0.02 | 468 ± 26 | 145.6 ± 6.0 |
+| low | DQN | 0.15 ± 0.01 | 464 ± 15 | 138.8 ± 4.4 |
+| moderate | fixed-time | 0.76 ± 0.06 | 1122 ± 93 | 181.7 ± 4.0 |
+| moderate | PPO | 0.44 ± 0.04 | 1120 ± 45 | 149.2 ± 2.0 |
+| moderate | DQN | 0.39 ± 0.02 | 1138 ± 81 | 144.5 ± 2.7 |
+| heavy | fixed-time | 1.90 ± 0.09 | 2239 ± 125 | 200.0 ± 4.5 |
+| heavy | PPO | 1.29 ± 0.10 | 2239 ± 95 | 170.2 ± 7.2 |
+| heavy | DQN | 1.20 ± 0.08 | 2262 ± 114 | 165.6 ± 4.9 |
+| asymmetric | fixed-time | 1.43 ± 0.11 | 1960 ± 76 | 193.7 ± 3.1 |
+| asymmetric | PPO | 0.93 ± 0.07 | 1936 ± 93 | 162.8 ± 1.8 |
+| asymmetric | DQN | 0.81 ± 0.07 | 1946 ± 73 | 155.9 ± 2.0 |
+
+## Is PPO better than DQN, or are they level?
+
+Both were trained for 110 episodes. The first version of this page compared a 100-episode DQN
+against a 110-episode PPO and found them level; with the budgets matched, the comparison changes.
+
+Paired difference in waiting time, PPO minus DQN, one pair per seed, with the paired t statistic
+(5 pairs, |t| below 2.776 means the difference is not distinguishable from seed noise):
+
+| Profile | mean difference [s] | sd | t | reading |
+| --- | --- | --- | --- | --- |
+| low | +6.9 | 2.3 | +6.71 | DQN better |
+| moderate | +5.1 | 3.6 | +3.16 | DQN better |
+| heavy | +4.4 | 4.8 | +2.07 | level within seed noise |
+| asymmetric | +6.9 | 1.4 | +11.00 | DQN better |
+
+## What this says
+
+Every learned controller beats the fixed-time plan on every profile, and the gap is far larger than the
+seed spread: the learned controllers sit 30 to 50 seconds per vehicle below the fixed plan, while their
+own standard deviation over five seeds is a few seconds.
+
+At a matched budget DQN waits less than PPO on all four profiles, and the difference is larger than
+the seed noise on three of them: 6.9 s per vehicle on low, 5.1 s on moderate, 6.9 s on asymmetric,
+each with a paired t well above the 2.776 threshold. On heavy demand the difference is 4.4 s with
+t = 2.07, which is inside the noise, so the honest reading is "DQN leads on three profiles and is
+level on the fourth".
+
+That is a change from the first version of this page, and the cause is the training budget, not the
+evaluation: the earlier DQN had 100 episodes against PPO's 110, and on heavy demand it was also far
+less stable across seeds (standard deviation 18.8 s, against 3.9 s at the matched budget). A tenth of
+the budget was enough to make the two algorithms look equal.
+
+![comparison](comparison.png)
+
+---
+
+# Evaluation method 2: coordination ablation
+
+The same PPO algorithm and training recipe, but with the four neighbouring-queue entries of the
+observation zeroed, so each junction sees only its own approaches. 95 training episodes against 110
+for the full policy, evaluated on the same five seeds and the same demand as everything above.
+
+## Result
+
+The ablated policy reproduces the full policy's waiting time to the last decimal on all five seeds
+and all four profiles. That looked like a wiring fault, so it was checked directly with
+`scripts/ablation_check.py`:
+
+| Check | Result |
+| --- | --- |
+| A. does the environment switch work? | neighbour entries non-zero in 80 of 81 sampled states when enabled, 0 of 81 when disabled |
+| B. how much do those entries move the full policy's switch probability? | mean change 0.0004, largest 0.0030, decisions moved by more than 0.01: **0 of 240** |
+| B. same for the ablated policy | mean change 0.0001, largest 0.0004, 0 of 240 |
+| C. do the two independently trained policies agree? | **240 of 240 decisions identical** |
+
+So it is not a wiring fault. The trained policy gives the neighbouring-queue entries essentially no
+weight, and two independent training runs converge to the same purely local rule, which is why the
+ablation changes nothing.
+
+## What this says
+
+On this grid, explicit coordination through neighbouring queues adds nothing measurable. Each junction
+does as well by looking only at its own four approaches. That is a real result about this
+environment, and the plausible reasons are worth stating: the four junctions are 400 m apart, so at
+these demand levels queues rarely spill back across a junction; the junctions are identical and share
+one policy, so the best local rule is the same everywhere; and the four stages already give each
+approach a fair share of green, which leaves little for a neighbour's queue to improve.
+
+The caveat to carry into the report: this shows coordination is not needed *here*, not that
+coordination never helps. A grid with shorter links, heavier demand or asymmetric layouts could still
+benefit, and that would need its own ablation.
+
+Reproduce:
+
+```bash
+python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out runs/ablation.json
+python scripts/ablation_check.py
+```
+
+
+## Appendix D: > **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+
+> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+> policies ask to switch at every decision, which makes them the shortest legal cycle; a
+> hand-written controller reproduces their numbers exactly. The measurements here are correct,
+> the interpretation is not complete without that page.
+
+# PPO against the fixed-time baseline
+
+One shared policy across the four junctions, trained on the moderate profile only and then
+evaluated unchanged on all four profiles. Both controllers get the same demand for a given
+seed, so the vehicles are identical. 900 s simulated, measured over the last 600 s. Bold is PPO.
+
+## Seed 42
+
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 82.5 | **44.5** (-46%) | 0.32 | **0.17** | 486 | **462** | 184.9 | **147.7** |
+| moderate | 76.3 | **47.9** (-37%) | 0.71 | **0.47** | 1176 | **1158** | 181.1 | **151.8** |
+| heavy | 95.5 | **57.0** (-40%) | 1.98 | **1.15** | 2310 | **2352** | 206.2 | **164.1** |
+| asymmetric | 81.5 | **53.9** (-34%) | 1.32 | **0.89** | 1860 | **1800** | 188.2 | **159.2** |
+
+## Seed 43
+
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 75.2 | **41.5** (-45%) | 0.25 | **0.14** | 420 | **408** | 174.5 | **141.0** |
+| moderate | 75.9 | **47.4** (-38%) | 0.79 | **0.47** | 1242 | **1236** | 180.2 | **151.6** |
+| heavy | 84.8 | **56.6** (-33%) | 1.66 | **1.09** | 2316 | **2280** | 192.7 | **161.4** |
+| asymmetric | 105.5 | **68.6** (-35%) | 1.96 | **1.24** | 1884 | **1920** | 214.1 | **177.8** |
+
+## Seed 44
+
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 70.9 | **45.4** (-36%) | 0.23 | **0.15** | 408 | **372** | 168.5 | **144.4** |
+| moderate | 78.3 | **52.3** (-33%) | 0.92 | **0.59** | 1422 | **1428** | 184.2 | **157.3** |
+| heavy | 92.0 | **69.4** (-25%) | 2.15 | **1.66** | 2286 | **2262** | 200.2 | **178.9** |
+| asymmetric | 88.5 | **53.1** (-40%) | 1.53 | **0.93** | 2040 | **1998** | 195.0 | **157.2** |
+
+Waiting time falls in every profile on all three seeds: 33% to 43% below the fixed plan across the
+four profiles, averaging 37%. Queue length and travel time fall with it. Throughput stays close to
+the fixed plan and can land slightly either side of it, because a shorter wait leaves a few more
+vehicles still driving when the episode ends.
+
+![training curve](training.png)
+
+The training curve is the 10 episode rolling mean of the reward during training, on the moderate
+profile with rotating demand seeds. It rises for about 40 episodes and then flattens.
+
+## Reproduce
+
+```bash
+python -m rltsc.train --profile moderate --episodes 110
+python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+
+
+## Appendix E: > **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+
+> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+> policies ask to switch at every decision, which makes them the shortest legal cycle; a
+> hand-written controller reproduces their numbers exactly. The measurements here are correct,
+> the interpretation is not complete without that page.
+
+# DQN against the fixed-time baseline and PPO
+
+Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so
+the three controllers see identical traffic. Waiting time in seconds per vehicle, 900 s simulated
+and measured over the last 600 s.
+
+## Waiting time
+
+### Seed 42
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 82.5 | 44.5 | 38.4 |
+| moderate | 76.3 | 47.9 | 43.8 |
+| heavy | 95.5 | 57.0 | 78.6 |
+| asymmetric | 81.5 | 53.9 | 43.5 |
+
+### Seed 43
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 75.2 | 41.5 | 45.1 |
+| moderate | 75.9 | 47.4 | 40.9 |
+| heavy | 84.8 | 56.6 | 47.6 |
+| asymmetric | 105.5 | 68.6 | 58.9 |
+
+### Seed 44
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 70.9 | 45.4 | 39.6 |
+| moderate | 78.3 | 52.3 | 46.2 |
+| heavy | 92.0 | 69.4 | 66.0 |
+| asymmetric | 88.5 | 53.1 | 49.9 |
+
+## All four measurements, seed 42
+
+| Profile | Controller | Queue [veh/lane] | Throughput [veh/h] | Travel time [s] |
+| --- | --- | --- | --- | --- |
+| low | fixed | 0.32 | 486 | 184.9 |
+| low | PPO | 0.17 | 462 | 147.7 |
+| low | DQN | 0.16 | 462 | 139.9 |
+| moderate | fixed | 0.71 | 1176 | 181.1 |
+| moderate | PPO | 0.47 | 1158 | 151.8 |
+| moderate | DQN | 0.42 | 1134 | 147.9 |
+| heavy | fixed | 1.98 | 2310 | 206.2 |
+| heavy | PPO | 1.15 | 2352 | 164.1 |
+| heavy | DQN | 1.68 | 2202 | 190.3 |
+| asymmetric | fixed | 1.32 | 1860 | 188.2 |
+| asymmetric | PPO | 0.89 | 1800 | 159.2 |
+| asymmetric | DQN | 0.72 | 1824 | 147.2 |
+
+## What the numbers say
+
+Averaged over the three seeds:
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 76.2 | 43.8 | 41.0 |
+| moderate | 76.8 | 49.2 | 43.6 |
+| heavy | 90.8 | 61.0 | 64.1 |
+| asymmetric | 91.8 | 58.5 | 50.8 |
+
+Both learned controllers beat the fixed-time plan in every profile and on all three seeds. DQN is
+now trained for the same 110 episodes as PPO; the earlier version of this page reported a
+100-episode DQN, which made the two algorithms look level when they were not.
+
+Where the two learned controllers separate is profile-dependent, and the honest summary is narrower
+than "DQN is better":
+
+- **moderate and asymmetric:** DQN waits less than PPO on all three seeds, and in the five-seed
+  paired comparison in [evaluation-comparison.md](evaluation-comparison.md) the difference is
+  outside seed noise on both (5.1 and 6.9 s per vehicle).
+- **low:** DQN wins two of the three seeds (38.4 against 44.5, 39.6 against 45.4) and loses one
+  (45.1 against 41.5); the five-seed paired difference there is 6.9 s in DQN's favour with
+  t = 6.71, so the average favours DQN while a single seed can go the other way.
+- **heavy:** the two swap places depending on which seeds are used. On seeds 42, 43 and 44 PPO
+  averages 61.0 s against DQN's 64.1 s; on seeds 1 to 5 the same two checkpoints give DQN 58.5 s
+  against PPO's 62.9 s, and that paired difference is inside the noise (t = 2.07). Heavy demand is
+  the one profile where this page does not claim a ranking.
+
+What holds everywhere: every learned controller waits less than the fixed-time plan, by 30 s per
+vehicle or more, and DQN does it with a simpler algorithm and a much smaller network.
+
+![training curve](training-dqn.png)
+
+## Reproduce
+
+```bash
+python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
+    --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+
+
+## Appendix F: Second attempt: a realistic minimum green and a switching cost
+
+The first learned policies turned out to be the shortest legal cycle, not adaptive controllers
+([what-the-policy-learned.md](what-the-policy-learned.md)). This is the attempt to make the policy
+state dependent, and its result.
+
+## What changed
+
+- minimum green raised from 10 s to 18 s, a realistic value for a junction of this size;
+- a switching cost added to the reward, so a switch has to earn itself: 0.3 in one run and 1.5 in
+  another, against a waiting term that typically sits between 0.1 and 0.3;
+- two fixed baselines under the same rules: the old 25 s green plan (112 s cycle) and the shortest
+  legal cycle (18 s green, 84 s cycle), which is what a degenerate policy would do.
+
+PPO was retrained from scratch for 110 episodes on the moderate profile for each switch cost.
+
+## Waiting time, s per vehicle, seed 42
+
+| Profile | fixed-long | fixed-short | PPO cost 0.3 | PPO cost 1.5 |
+| --- | --- | --- | --- | --- |
+| low | 82.49 | 67.53 | 67.53 | 67.53 |
+| moderate | 76.34 | 62.34 | 62.34 | 62.34 |
+| heavy | 95.51 | 83.82 | 83.82 | 83.82 |
+| asymmetric | 81.51 | 69.29 | 69.29 | 69.29 |
+
+## Result
+
+Both retrained policies are the minimum-cycle controller again. Their numbers equal the fixed-short
+column to the last decimal on every profile, and the saturation check shows why:
+
+| Policy | P(switch) across 640 decisions | switch preferred |
+| --- | --- | --- |
+| PPO, switch cost 0.3 | min 0.879, median 0.985, max 0.986 | 100% |
+| PPO, switch cost 1.5 | 0.892 to 0.893 | 100% |
+
+At the higher cost the network's output is not merely saturated, it is constant: the same switch
+probability in every state, which means it stopped reading the observations at all.
+
+## What this says
+
+Raising the minimum green and pricing the switch did not produce judgement, and the honest reading is
+the one the evidence supports: **in this environment the shortest legal cycle is close to the best
+available policy, so there is very little state-dependent advantage to find.** Two signals support
+that rather than contradicting it:
+
+- the fixed-short plan alone recovers most of the gap to the learned controllers (76.34 to 62.34 s at
+  moderate demand), so most of the original gain was cycle length;
+- three different learning runs, with three different reward settings, all arrived at the same corner
+  of the action space instead of at a subtle policy.
+
+The report should therefore not claim adaptive control on this grid. What it can claim, and defend:
+the learned controllers match the best fixed plan for this demand, the comparison isolates why, and
+the environment as configured rewards short cycles more than it rewards judgement.
+
+## What would actually test adaptation
+
+The environment has to contain something to adapt to. Any of these would do it, none is done here:
+
+- demand that changes over time within an episode, so the right cycle length is not constant;
+- a strongly asymmetric layout where one approach saturates while another is empty;
+- shorter links, so queues spill back across junctions and coordination starts to matter;
+- a reward that charges for lost time at every clearance explicitly, rather than through a constant
+  per-switch cost.
+
+## Reproduce
+
+```bash
+python -m rltsc.train --profile moderate --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-v2.pt
+python -m rltsc.train --profile moderate --episodes 110 --min-green 18 --switch-cost 1.5 --checkpoint checkpoints/ppo-v2-cost1p5.pt
+python scripts/saturation_check.py --checkpoint checkpoints/ppo-v2.pt --min-green 18
+python -m rltsc.run --controller min-cycle --min-green 18 --profiles low,moderate,heavy,asymmetric --seed 42
+```
+
+
+## Appendix G: Time-varying demand: the test the proposal actually asked for
+
+Every earlier experiment held demand constant within an episode, so the best available policy was a
+fixed cycle and there was nothing for a policy to respond to. The Phase 1 objectives ask for control
+that responds to low, medium, heavy and uneven demand, so two profiles now change inside the episode:
+
+| Profile | What happens |
+| --- | --- |
+| surge | 400 veh/h per entry on the east-west corridor for 300 s in the middle of the episode, 100 veh/h before and after |
+| flip | 450 veh/h on the east-west corridor and 80 on the north-south for the first 450 s, then the two swap |
+
+Same grid, same agents, same rules, minimum green 18 s, switching cost 0.3. PPO was retrained from
+scratch on these two profiles for 110 episodes, alternating between them.
+
+## Waiting time, s per vehicle, mean ± standard deviation over five seeds
+
+| Profile | fixed-long | fixed-short | PPO (trained on varying) | pressure margin 1 | margin 3 | margin 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 | 127.7 | 127.7 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 | 149.2 | 149.2 |
+
+## What the measurements say
+
+1. **The learned policy still does not adapt.** Its numbers equal the fixed-short plan to the last decimal on both scenarios, and the saturation check shows why: the switch probability is 0.976 in every one of 640 sampled decisions, a constant, so the network is not reading its observations at all.
+2. **The shortest fixed cycle is still the best controller tested.** It beats the 112 s plan on both
+   scenarios (71.3 against 88.6 s on surge, 77.2 against 91.1 s on flip), which is the
+   cycle-length effect again.
+3. **A hand-written queue-pressure rule does worse, not better.** Extending the green while its own
+   approaches carry the larger queue, with margins of 1, 3 and 6 vehicles, costs 40 to 72 s per
+   vehicle against the fixed short cycle. Adaptation here has to be very good to pay for the long
+   greens it creates, and a simple rule is not.
+
+So varying the demand did not reveal a state-dependent advantage either. The honest conclusion for
+the report is the one the evidence keeps supporting: on this grid, at these demand levels and with
+these four stages, a short fixed cycle is close to the best available control, and the learned
+policies found that same corner of the action space from three different reward settings.
+
+That does not make the exercise pointless: it shows the pipeline works, it measures where the gain
+actually comes from, and it shows what would have to change for adaptation to pay. It also means the
+report should present the learned controllers as matching the best fixed plan, not as adaptive
+control.
+
+## What would plausibly make adaptation pay
+
+- shorter links, so a queue spills back across a junction and the neighbour's state changes the right
+  decision;
+- an approach that saturates while another is empty, with demand that shifts between them within the
+  episode, which is a stronger version of `flip`;
+- more than four stages, with protected movements whose green can be skipped when empty;
+- a reward that charges for the lost time of each clearance explicitly, so extending a green is
+  genuinely cheaper than switching.
+
+## Reproduce
+
+```bash
+python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out runs/varying.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out runs/varying-pressure.json
+python scripts/saturation_check.py --checkpoint checkpoints/ppo-varying.pt --min-green 18 --profiles surge,flip
+```
+
+
+## Appendix H: Explaining the PPO policy
+
+Two methods on real decisions taken by the trained policy. Both describe what the network
+responds to; neither proves what would happen in the world if a value changed.
+
+## Method 1: permutation feature importance
+
+Each observation entry is shuffled across 250 real decisions taken under moderate
+demand, 20 times, and the change in the probability of switching is recorded.
+
+| Observation entry | Mean change in P(switch) | Share of decisions whose action flipped |
+| --- | --- | --- |
+| stage_0 | 0.0067 | 0.0% |
+| stage_1 | 0.0060 | 0.0% |
+| stage_2 | 0.0050 | 0.0% |
+| stage_3 | 0.0048 | 0.0% |
+| waiting_south | 0.0013 | 0.0% |
+| queue_west | 0.0011 | 0.0% |
+| queue_south | 0.0009 | 0.0% |
+| queue_east | 0.0009 | 0.0% |
+| queue_north | 0.0005 | 0.0% |
+| neighbour_1_outgoing_queue | 0.0004 | 0.0% |
+| waiting_east | 0.0003 | 0.0% |
+| neighbour_0_incoming_queue | 0.0001 | 0.0% |
+| waiting_west | 0.0001 | 0.0% |
+| waiting_north | 0.0001 | 0.0% |
+| neighbour_1_incoming_queue | 0.0001 | 0.0% |
+| green_elapsed | 0.0000 | 0.0% |
+| neighbour_0_outgoing_queue | 0.0000 | 0.0% |
+
+Every one of the 500 sampled decisions prefers switching: the probability of
+switching stays between 0.954 and 0.975. That is why every entry in the
+table moves the decision by almost nothing: the policy is saturated, so no observation can change what
+it does. The ordering still says which entries the network responds to at all, the current stage first
+and the neighbouring queues last.
+
+![importance](importance.png)
+
+## Method 2: integrated gradients on two decisions
+
+The chosen action's score is attributed to the observation entries, with the empty junction as
+the baseline. Positive contributions push towards the action that was taken, negative ones away
+
+![attribution](attribution.png)
+
+### least likely to switch, moderate demand
+
+- decision: **switch to the next green stage** (probability of switching 0.95)
+- stage_3: 1.00
+- green_elapsed: 0.12
+- neighbour_1_outgoing_queue: 0.10
+
+| Entry | Value | Attribution |
+| --- | --- | --- |
+| stage_3 | 1.00 | +0.128 |
+| green_elapsed | 0.12 | +0.015 |
+| neighbour_1_outgoing_queue | 0.10 | +0.013 |
+| queue_north | 0.00 | +0.000 |
+| queue_east | 0.00 | +0.000 |
+| queue_south | 0.00 | +0.000 |
+| queue_west | 0.00 | +0.000 |
+| waiting_north | 0.00 | +0.000 |
+
+### most likely to switch, heavy demand
+
+- decision: **switch to the next green stage** (probability of switching 0.97)
+- queue_east: 0.10
+- queue_south: 2.50
+- queue_west: 0.30
+- waiting_east: 0.03
+- waiting_south: 3.00
+- waiting_west: 0.27
+- stage_0: 1.00
+- green_elapsed: 0.03
+- neighbour_0_incoming_queue: 1.25
+- neighbour_0_outgoing_queue: 1.00
+- neighbour_1_incoming_queue: 0.15
+- neighbour_1_outgoing_queue: 0.05
+
+| Entry | Value | Attribution |
+| --- | --- | --- |
+| waiting_south | 3.00 | +0.167 |
+| queue_south | 2.50 | +0.139 |
+| neighbour_0_incoming_queue | 1.25 | +0.070 |
+| stage_0 | 1.00 | +0.056 |
+| neighbour_0_outgoing_queue | 1.00 | +0.056 |
+| queue_west | 0.30 | +0.017 |
+| waiting_west | 0.27 | +0.015 |
+| neighbour_1_incoming_queue | 0.15 | +0.008 |
+
+## Reading of the two methods
+
+The policy always asks to switch, so its behaviour is the shortest cycle the safety rules allow,
+not a decision that adapts to the traffic. See [what-the-policy-learned.md](what-the-policy-learned.md)
+for the measurement that shows this and what it means for the comparison.
+
+Within that saturated decision, the entries the network responds to most are stage_0, stage_1, stage_2.
+Shuffling stage_0 alone changes the probability of switching by 0.007 on average and flips 0.0% of the decisions, while the neighbouring-queue entries sit at the bottom of the table, which is the same finding as the coordination ablation in [evaluation-comparison.md](evaluation-comparison.md).
+
+The attribution panels show the same story per decision: the calm state stays on keep because its
+queues and waiting times are small, and the congested state switches because its queues and waiting
+times are large, with the current stage and elapsed green time pushing the other way.
+
+
+## Appendix I: Explaining the DQN policy
+
+The same two methods as for PPO, applied to the second learned controller, so both implemented
+techniques have explanations of actual decisions. Association, not causation.
+
+## Method 1: permutation feature importance on the Q-value margin
+
+Each entry is shuffled across 250 real decisions taken under moderate demand, 20 times,
+and the change in Q(switch) - Q(keep) is recorded.
+
+| Observation entry | Mean change in margin | Share of decisions flipped |
+| --- | --- | --- |
+| green_elapsed | 0.1335 | 9.2% |
+| waiting_west | 0.0636 | 6.2% |
+| stage_1 | 0.0554 | 1.9% |
+| stage_3 | 0.0398 | 4.6% |
+| stage_0 | 0.0374 | 9.1% |
+| waiting_east | 0.0368 | 4.3% |
+| waiting_north | 0.0343 | 3.0% |
+| queue_west | 0.0327 | 6.7% |
+| waiting_south | 0.0309 | 3.1% |
+| queue_east | 0.0292 | 4.7% |
+| stage_2 | 0.0252 | 3.7% |
+| queue_north | 0.0221 | 2.1% |
+| queue_south | 0.0165 | 0.9% |
+| neighbour_1_outgoing_queue | 0.0117 | 2.1% |
+| neighbour_1_incoming_queue | 0.0114 | 1.7% |
+| neighbour_0_outgoing_queue | 0.0111 | 1.6% |
+| neighbour_0_incoming_queue | 0.0093 | 1.7% |
+
+![importance](importance-dqn.png)
+
+## Method 2: integrated gradients on two decisions
+
+![attribution](attribution-dqn.png)
+
+### least likely to switch, moderate demand
+
+- chosen action: **keep**, Q-value margin -0.254
+- stage_0: value 1.00, attribution -5.108
+- green_elapsed: value 0.03, attribution -0.170
+- queue_north: value 0.00, attribution -0.000
+- queue_east: value 0.00, attribution -0.000
+- queue_south: value 0.00, attribution -0.000
+- queue_west: value 0.00, attribution -0.000
+
+### most likely to switch, heavy demand
+
+- chosen action: **switch**, Q-value margin +0.861
+- waiting_west: value 1.97, attribution -7.658
+- stage_1: value 1.00, attribution -3.894
+- queue_west: value 0.50, attribution -1.947
+- waiting_east: value 0.45, attribution -1.752
+- neighbour_0_outgoing_queue: value 0.25, attribution -0.974
+- queue_east: value 0.10, attribution -0.389
+
+## Reading
+
+The DQN policy prefers switching in 89.2% of the sampled decisions, and the entries that
+move its margin most are green_elapsed, waiting_west, stage_1. As with PPO, the
+neighbouring-queue entries sit at the bottom of the table, which matches the coordination ablation
+in [evaluation-comparison.md](evaluation-comparison.md).
+
+
+
+## Appendix J: What the learned policy actually does
+
+This page exists because a measurement changed the interpretation of the comparison, and the
+numbers in [results-ppo.md](results-ppo.md) and [results-dqn.md](results-dqn.md) have to be read
+together with it. The measurements themselves are correct. What they mean is not what they first
+appeared to mean.
+
+## The measurement
+
+The trained PPO policy asks to switch in **every** decision sampled: across 500 real decisions taken
+under moderate and heavy demand, the probability of switching stayed between 0.954 and 0.975, and the
+preferred action was switch in 100% of them. The environment masks that request during the minimum
+green and during a clearance, so the effective behaviour is: switch at the earliest legal moment,
+every time.
+
+That is the shortest cycle the safety rules allow: a 10 s minimum green, a 3 s clearance, so 13 s per
+stage and a 52 s cycle.
+
+## The test
+
+If that reading is right, a hand-written controller with no learning at all, which simply asks to
+switch every time, must reproduce the learned policy exactly. `MinimumCycleController` in
+`rltsc/controllers.py` is three lines. Waiting time in seconds per vehicle:
+
+| Seed | Profile | PPO policy | Hand-written minimum cycle | |
+| --- | --- | --- | --- | --- |
+| 42 | low | 44.49 | 44.49 | identical |
+| 42 | moderate | 47.95 | 47.95 | identical |
+| 42 | heavy | 57.02 | 57.02 | identical |
+| 42 | asymmetric | 53.95 | 53.95 | identical |
+| 43 | low | 41.53 | 41.53 | identical |
+| 43 | moderate | 47.35 | 47.35 | identical |
+| 43 | heavy | 56.62 | 56.62 | identical |
+| 43 | asymmetric | 68.63 | 68.63 | identical |
+
+8 of 8 episodes are identical to the last decimal. The learned policy and the
+three-line controller are the same controller.
+
+## What it means
+
+The gain the learned controllers show over the fixed-time plan, 30 to 50 seconds per vehicle, comes
+from the **cycle length**, not from adapting to traffic. The fixed plan uses a 112 s cycle, which is
+far too long for this demand; the learned policy uses the shortest cycle the rules permit, which is
+close to what a traffic engineer would pick for light demand. That is a real improvement in the
+measurements and a real finding, but it is not evidence that the policy has learned to respond to
+traffic, and the report must not claim that it has.
+
+It also explains the other results:
+
+- the coordination ablation changed nothing, because a controller that ignores its observations has
+  nothing to coordinate;
+- the permutation importance of every observation entry is close to zero, because the decision is
+  saturated and no input can move it;
+- DQN landed in the same place from a different algorithm, which is what happens when the best
+  available strategy is a corner of the action space rather than a subtle policy.
+
+## Why it happened
+
+The reward has no cost for switching, and the minimum green is 10 s, so a shorter cycle always
+reduces waiting time in this setting. The agent found that corner of the action space and stayed
+there. Nothing in the environment pushed it back towards a policy that looks at the queues.
+
+## What to change before the report claims adaptation
+
+1. Add a switching cost to the reward, or charge for lost time at every clearance, so a short cycle
+   is no longer free.
+2. Raise the minimum green to a realistic 15 to 20 s, which removes the degenerate corner entirely.
+3. Compare against a short fixed cycle as well as the 112 s plan, so the comparison isolates
+   adaptation from cycle length.
+
+Until one of those is done, the honest statement about the learned controllers is: they match the
+shortest legal cycle and beat a badly tuned fixed plan, and their behaviour is not state-dependent.
+
+## Reproduce
+
+```bash
+python scripts/explain.py
+python -m rltsc.run --controller min-cycle --profiles low,moderate,heavy,asymmetric --seed 42
+```
