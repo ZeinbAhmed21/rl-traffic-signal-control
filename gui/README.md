@@ -1,6 +1,6 @@
 # Replay page
 
-A recorded episode, replayed for three controllers side by side: one HTML file, no libraries,
+A recorded episode at four junctions, replayed for three controllers side by side: one HTML file, no libraries,
 no server. Every number on the page comes from `data.json`; every attribution is an
 integrated-gradients result computed on a decision the PPO policy actually took.
 
