@@ -47,6 +47,9 @@ class EnvConfig:
     # measurement
     metric_interval: float = 5.0
 
+    # recording
+    gui_settings: str | None = None
+
     # run
     profile: str = "moderate"
     seed: int = 42

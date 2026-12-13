@@ -262,7 +262,10 @@ class TrafficSignalEnv:
             ]
         )
         if cfg.gui:
-            ET.SubElement(root, "gui_only").extend([ET.Element("start", {"value": "true"})])
+            gui_only = ET.SubElement(root, "gui_only")
+            gui_only.append(ET.Element("start", {"value": "true"}))
+            if cfg.gui_settings:
+                gui_only.append(ET.Element("gui-settings-file", {"value": str(cfg.gui_settings)}))
         ET.indent(root, space="    ")
         ET.ElementTree(root).write(path, encoding="UTF-8", xml_declaration=True)
 
