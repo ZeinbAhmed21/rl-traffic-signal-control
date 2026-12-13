@@ -8,7 +8,7 @@ Faculty of Computers and Information, Helwan National University.
 | --- | --- |
 | Team member | Zeinab Ahmed (931230127) |
 | Repository | https://github.com/ZeinbAhmed21/rl-traffic-signal-control |
-| Code state | `main`, commit `7e5d9e7`; the full history of the work is in the pull requests |
+| Code state | `main`; each change is a pull request with its own history |
 | Simulation | SUMO 1.29, 2 x 2 grid, four signalised junctions |
 
 This document is the implementation report followed by its appendices. The main report is the
@@ -220,6 +220,16 @@ fixed-short plan alone recovers most of the gap (76.34 to 62.34 s at moderate de
 Four agents, each with its own 17-value observation and its own two-action set, sharing one set of
 policy parameters.
 
+**What is delivered, and what is not.** All four agents are in the system that runs: each owns one
+junction, observes its own approaches plus the incoming and outgoing queues of its two neighbours, and
+is rewarded on its own junction alone. What the default run does not do is let them behave
+differently. One PPO policy is shared across all four, so identical observations produce identical
+decisions: in the recorded episode the four agents were in different stages in 0 of 120 decision
+instants, and switched 40 times each at the same instants. Four policies that are free to differ, each
+trained on its own junction's reward, exist in the coupled-network experiment in section 13. That
+experiment is a separate run with its own network and its own rewards; it is not what the default
+command starts, and the page replays the shared-policy episode.
+
 ### What each agent owns, sees and decides
 
 | Agent | Owns | Sees (17 values) | Decides | Paid for |
@@ -255,10 +265,9 @@ environment) and it is measured here rather than assumed.
 The decision-level evidence is in `decision-trace.md`: one episode recorded at every decision
 instant for all four agents, with each agent's observation, the policy's switch probability and the
 action it took. It shows the architecture working as four separate decision-makers, and it also shows
-what the learned behaviour does to them. Under the trained policy the four agents were in different
-stages in 0 of 120 decision instants and switched 40 times each, at the same instants, with the
-served approaches empty; under the queue-pressure rule in the same episode they diverged in 75 of
-120. Independent decision-makers, identical decisions: that is the finding, not a defect in the trace.
+what the learned behaviour does to them. Under the trained policy the four agents never diverged and
+switched 40 times each, at the same instants, with the served approaches empty; under the
+queue-pressure rule in the same episode they diverged in 75 of 120. Independent decision-makers, identical decisions: that is the finding, not a defect in the trace.
 
 ## 9. Limitations
 
