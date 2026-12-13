@@ -195,9 +195,34 @@ fixed-short plan alone recovers most of the gap (76.34 to 62.34 s at moderate de
 ## 8. Multi-agent framing
 
 Four agents, each with its own 17-value observation and its own two-action set, sharing one set of
-policy parameters. The comparison in section 5 is a measurement of how they interact: with a shared
-policy and independent observations, the agents make independent decisions, and on this grid
-independent decisions are as good as any coordination the neighbouring observations could provide.
+policy parameters.
+
+### What each agent owns, sees and decides
+
+| Agent | Owns | Sees (17 values) | Decides | Paid for |
+| --- | --- | --- | --- | --- |
+| `J00` | the signal program of junction J00 and nothing else | its own four approach queues, its own four approach waiting times, its own current stage (one-hot), its own green elapsed, and the incoming and outgoing queue of `J01` and `J10` | every 5 s: keep the green stage it is serving, or move to the next one | its own junction's waiting term and queue term |
+| `J01` | junction J01 | the same layout, with `J00` and `J11` as its neighbours | the same two actions | its own junction |
+| `J10` | junction J10 | the same layout, with `J00` and `J11` as neighbours | the same two actions | its own junction |
+| `J11` | junction J11 | the same layout, with `J01` and `J10` as neighbours | the same two actions | its own junction |
+
+No agent can touch another agent's signal, read another agent's internal state, or act outside the
+safety limits: the environment masks any action that would break a minimum green, a clearance or a
+conflicting stage, and each agent's action is applied to its own junction only.
+
+**Why the four roles are identical, on purpose.** The four junctions are geometrically identical, run
+the same eight-state program, and expose the same observation layout, so the roles are identical by
+design and not by omission: there is nothing for one junction to own that another does not, and giving
+them different observation layouts would only add parameters without adding information. What differs
+between the agents is the traffic in front of them, and that is the input that separates their
+decisions. Section 12 of this report and `decision-trace.md` show what happened when they were given
+the same policy: the roles stayed identical and the behaviour did too. Making the roles genuinely
+different needs the junctions to differ first: shorter links so queues spill back, demand that is not
+symmetric, and per-junction rewards that price the spillback a junction causes.
+
+The comparison in section 5 is a measurement of how they interact: with a shared policy and
+independent observations, the agents make independent decisions, and on this grid independent
+decisions are as good as any coordination the neighbouring observations could provide.
 That is one of the listed outcomes of the brief (agents that make independent decisions within the
 environment) and it is measured here rather than assumed.
 
