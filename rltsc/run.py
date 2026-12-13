@@ -30,6 +30,8 @@ def parse_args(argv=None):
                         help="seconds between control decisions")
     parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
     parser.add_argument("--max-green", type=float, default=EnvConfig.max_green)
+    parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost,
+                        help="reward cost charged for switching stage")
     parser.add_argument("--workdir", default=None, help="where routes, trip records and configs are written")
     parser.add_argument("--no-neighbours", action="store_true",
                         help="coordination ablation: zero the neighbouring-queue observations")
@@ -54,6 +56,7 @@ def main(argv=None) -> int:
         max_green=args.max_green,
         gui=args.gui,
         neighbour_features=not args.no_neighbours,
+        switch_cost=args.switch_cost,
     )
     if args.controller == "dqn":
         from .dqn import DqnController

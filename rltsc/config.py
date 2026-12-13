@@ -32,6 +32,11 @@ class EnvConfig:
     beta: float = 1.0
     wait_norm: float = 60.0     # seconds of accumulated waiting per vehicle
     queue_norm: float = 10.0    # halting vehicles per approach lane
+    # Cost charged to a junction for switching stage in this interval. Zero in the
+    # first experiments, where the policy learned to switch at every legal moment; a
+    # positive value prices the lost time of a clearance and pushes the policy back
+    # towards decisions that depend on the traffic.
+    switch_cost: float = 0.0
 
     # observation
     # The coordination ablation switches the neighbouring-queue entries off, so the

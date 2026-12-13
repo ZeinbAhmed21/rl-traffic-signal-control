@@ -36,6 +36,10 @@ def parse_args(argv=None):
     parser.add_argument("--entropy", type=float, default=0.01)
     parser.add_argument("--save-every", type=int, default=25, help="checkpoint interval in episodes")
     parser.add_argument("--resume", action="store_true", help="continue from an existing checkpoint")
+    parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
+    parser.add_argument("--max-green", type=float, default=EnvConfig.max_green)
+    parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost,
+                        help="reward cost charged for switching stage")
     parser.add_argument("--no-neighbours", action="store_true",
                         help="coordination ablation: zero the neighbouring-queue observations")
     parser.add_argument("--quiet", action="store_true")
@@ -47,6 +51,9 @@ def main(argv=None) -> int:
     config = EnvConfig().with_overrides(
         duration=args.duration, burn_in=0.0, decision_interval=args.decision_interval, profile=args.profile,
         neighbour_features=not args.no_neighbours,
+        switch_cost=args.switch_cost,
+        min_green=args.min_green,
+        max_green=args.max_green,
     )
     settings = PpoSettings(learning_rate=args.learning_rate, entropy_coef=args.entropy)
     log_path = Path(args.log)
@@ -111,7 +118,8 @@ def main(argv=None) -> int:
                 trainer.save(checkpoint, episodes=done_episodes + episode, profile=args.profile,
                              duration=args.duration, decision_interval=args.decision_interval,
                              training_seeds=args.training_seeds, seed=args.seed,
-                     neighbour_features=not args.no_neighbours)
+                     neighbour_features=not args.no_neighbours, switch_cost=args.switch_cost,
+                     min_green=args.min_green)
             if not args.quiet and (episode == 1 or episode % 5 == 0):
                 window = rows[-10:]
                 print(f"episode {episode:4d}  seed {seed:2d}  "
@@ -122,7 +130,8 @@ def main(argv=None) -> int:
         trainer.save(checkpoint, episodes=done_episodes + args.episodes, profile=args.profile,
                      duration=args.duration, decision_interval=args.decision_interval,
                      training_seeds=args.training_seeds, seed=args.seed,
-                     neighbour_features=not args.no_neighbours)
+                     neighbour_features=not args.no_neighbours, switch_cost=args.switch_cost,
+                     min_green=args.min_green)
 
     append = args.resume and log_path.exists()
     with log_path.open("a" if append else "w", newline="") as handle:

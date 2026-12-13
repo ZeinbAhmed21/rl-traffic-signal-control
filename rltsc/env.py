@@ -87,6 +87,7 @@ class TrafficSignalEnv:
         self._episode = 0
         self.time = 0.0
         self._phase: dict[str, int] = {}
+        self._switched: dict[str, bool] = {}
         self._phase_start: dict[str, float] = {}
         self.queue_samples: list[tuple[float, float]] = []
         self.episode_info: dict = {}
@@ -194,6 +195,7 @@ class TrafficSignalEnv:
         if self.time >= cfg.duration:
             raise RuntimeError("episode finished; call reset()")
 
+        self._switched = {agent: False for agent in self.agents}
         for agent in self.agents:
             self._apply_action(agent, actions.get(agent, KEEP))
         self._advance(cfg.decision_interval)
@@ -273,6 +275,7 @@ class TrafficSignalEnv:
         phase = self._phase[agent]
         if action == KEEP:
             return  # the green simply continues
+        self._switched[agent] = True
         # select this stage's clearance phase: the program then moves on to the
         # next green stage by itself once the yellow has run its fixed time
         self.traci.trafficlight.setPhase(agent, phase + 1)
@@ -341,4 +344,5 @@ class TrafficSignalEnv:
         waiting = sum(stats[lane][2] for lane in lanes)
         queue_term = (halting / len(lanes)) / cfg.queue_norm
         wait_term = (waiting / max(1, vehicles)) / cfg.wait_norm
-        return -(cfg.alpha * wait_term + cfg.beta * queue_term)
+        cost = cfg.switch_cost if self._switched.get(agent) else 0.0
+        return -(cfg.alpha * wait_term + cfg.beta * queue_term + cost)
