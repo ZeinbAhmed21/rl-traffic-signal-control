@@ -16,13 +16,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from rltsc.config import EnvConfig  # noqa: E402
-from rltsc.controllers import FixedTimeController  # noqa: E402
+from rltsc.controllers import make_controller  # noqa: E402
 from rltsc.env import TrafficSignalEnv  # noqa: E402
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Capture sumo-gui frames of one episode.")
-    parser.add_argument("--controller", default="fixed")
+    parser.add_argument("--controller", default="fixed", help="fixed, min-cycle, pressure or ppo")
+    parser.add_argument("--checkpoint", default=None, help="checkpoint for --controller ppo")
+    parser.add_argument("--min-green", type=float, default=None)
     parser.add_argument("--profile", default="moderate")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--seconds", type=float, default=600.0)
@@ -42,9 +44,15 @@ def main(argv=None) -> int:
         stale.unlink()
 
     config = EnvConfig().with_overrides(
-        duration=args.seconds, burn_in=0.0, profile=args.profile, seed=args.seed, gui=True
+        duration=args.seconds, burn_in=0.0, profile=args.profile, seed=args.seed, gui=True,
+        min_green=args.min_green if args.min_green is not None else EnvConfig.min_green,
     )
-    controller = FixedTimeController()
+    if args.controller == "ppo":
+        from rltsc.policy import PpoController
+
+        controller = PpoController(args.checkpoint or ROOT / "checkpoints" / "ppo-varying.pt")
+    else:
+        controller = make_controller(args.controller, seed=args.seed)
     every = max(1.0, args.seconds / args.frames)
     saved = 0
 
