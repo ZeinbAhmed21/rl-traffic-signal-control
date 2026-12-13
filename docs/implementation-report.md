@@ -87,16 +87,19 @@ Waiting time in seconds per vehicle, mean and standard deviation:
 
 | Profile | fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 43.6 ± 1.7 |
-| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 44.6 ± 2.4 |
-| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 66.9 ± 18.8 |
-| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 52.0 ± 2.9 |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 38.7 ± 2.6 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 41.5 ± 2.5 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
 
 Both learned controllers beat the fixed plan everywhere, by 30 to 50 s per vehicle, far more than the
-seed spread. PPO and DQN are not distinguishable from each other on low, moderate and heavy demand
-(paired t below the 5-pair critical value of 2.776); on asymmetric demand DQN leads by 5.1 s
-(t = 3.19). DQN is the less stable of the two at heavy demand, with 18.8 s standard deviation against
-6.0 s.
+seed spread. At a matched training budget (110 episodes each) DQN waits less than PPO on all four
+profiles: 6.9 s per vehicle on low, 5.1 s on moderate and 6.9 s on asymmetric, each with a paired t
+above the 5-pair critical value of 2.776, and 4.4 s on heavy demand where t = 2.07 keeps it inside the
+noise. An earlier version of this table compared a 100-episode DQN with a 110-episode PPO and read
+the two algorithms as level; the tenth of a budget was enough to hide the difference, and on heavy
+demand it also made DQN look far less stable than it is (18.8 s standard deviation, against 3.9 s at
+the matched budget).
 
 ## 5. Evaluation method 2: coordination ablation
 
@@ -246,7 +249,8 @@ served approaches empty; under the queue-pressure rule in the same episode they 
 - The queue-pressure reference is a single simple rule at three margins, not a tuned controller, so
   its poor result bounds one design rather than all adaptive rules.
 - Two seeds for the first comparison, five for the second; the PPO and DQN ranking is not settled.
-- DQN was trained for 100 episodes against 110 for PPO, which is not a matched budget.
+- Both learned controllers were trained for 110 episodes; the earlier 100-episode DQN made the two
+  algorithms look level when the matched comparison puts DQN ahead on three of four profiles.
 - The ablation was run on the saturated policy, so its conclusion holds for that policy; a policy
   that actually used its observations could behave differently.
 - The coupled-network study (section 13) uses three seeds and a single coupling strength, 150 m, so
@@ -313,10 +317,10 @@ reading the rest of the report.
    what each agent does mechanically, not who was responsible for what in the team.
 6. A presentation deck does not exist yet.
 
-**What would strengthen the result rather than pad it.** A matched training budget for DQN (100
-episodes against PPO's 110), a third seed set on the first comparison, and one demand profile with
-links short enough for queues to spill back across junctions, which is the condition under which
-coordination would have something to do.
+**What would strengthen the result rather than pad it.** A third seed set on the first comparison,
+and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the
+exception. The matched training budget for DQN and the coupled network were on this list; both are
+now done, in section 4 and section 13.
 
 ## 13. The coupled network: what interaction costs, and what it buys
 
