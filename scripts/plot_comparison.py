@@ -17,8 +17,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / "runs" / "multiseed.json"          # fixed-time and PPO, five seeds
-DQN = ROOT / "runs" / "dqn-matched-all.json"     # DQN at the matched 110-episode budget
+# Results are read from whatever the last evaluation wrote. Both files are produced by
+# scripts/reproduce.py and by the individual sweeps; a file that is absent is skipped rather than
+# failing the run, because runs/ is not tracked and a fresh clone starts with none of them.
+RESULTS = [
+    ROOT / "runs" / "multiseed.json",
+    ROOT / "runs" / "multiseed-reproduce.json",
+    ROOT / "runs" / "dqn-matched-all.json",
+]
 FIGURE = ROOT / "docs" / "comparison.png"
 PROFILES = ("low", "moderate", "heavy", "asymmetric")
 
@@ -26,17 +32,31 @@ PROFILES = ("low", "moderate", "heavy", "asymmetric")
 def series(rows, controller, profile):
     values = [row["mean_waiting_time"] for row in rows
               if row["controller"] == controller and row["profile"] == profile]
-    return statistics.mean(values), statistics.stdev(values)
+    if not values:
+        raise SystemExit(f"no recorded result for {controller} on {profile}")
+    # one seed is a legitimate smoke run, so the spread is zero rather than an error
+    spread = statistics.stdev(values) if len(values) > 1 else 0.0
+    return statistics.mean(values), spread
+
+
+def load():
+    """Every recorded result, newest file last, so later runs win."""
+    rows = []
+    for path in RESULTS:
+        if path.exists():
+            rows.extend(json.loads(path.read_text()))
+    if not rows:
+        raise SystemExit("no recorded results in runs/; run scripts/evaluate_all.py first")
+    return rows
 
 
 def main() -> int:
-    base = json.loads(BASE.read_text())
-    dqn = json.loads(DQN.read_text())
-    data = {
-        "fixed-time plan": [series(base, "fixed-time", profile) for profile in PROFILES],
-        "PPO": [series(base, "ppo", profile) for profile in PROFILES],
-        "DQN (110 episodes)": [series(dqn, "dqn", profile) for profile in PROFILES],
-    }
+    rows = load()
+    labels = {"fixed-time": "fixed-time plan", "ppo": "PPO", "dqn": "DQN (110 episodes)"}
+    data = {}
+    for controller, label in labels.items():
+        if any(row["controller"] == controller for row in rows):
+            data[label] = [series(rows, controller, profile) for profile in PROFILES]
 
     figure, axes = plt.subplots(figsize=(9.2, 4.6), dpi=150)
     width = 0.26

@@ -22,7 +22,32 @@ PYTHON = sys.executable
 
 def stage(name: str, command: list[str]) -> None:
     print(f"\n=== {name}\n    {' '.join(command)}", flush=True)
-    subprocess.run(command, cwd=ROOT, check=True)
+    try:
+        subprocess.run(command, cwd=ROOT, check=True)
+    except subprocess.CalledProcessError as error:
+        print(
+            f"\nFAILED: {name}.\n"
+            f"  command: {' '.join(command)}\n"
+            f"  exit status: {error.returncode}\n"
+            f"  The stages before this one finished. Fix the failure above and run again; nothing\n"
+            f"  later in the chain has run yet, so no results are half-written.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    except FileNotFoundError as error:
+        print(f"\nFAILED: {name}.\n  {error}\n  Is the interpreter or a dependency missing?", file=sys.stderr)
+        raise SystemExit(1)
+
+
+def require(paths: list[Path], why: str) -> None:
+    """Fail with a readable message when something the chain needs is not there."""
+    missing = [path for path in paths if not path.exists()]
+    if missing:
+        print("\nCANNOT START: missing files this run needs:", file=sys.stderr)
+        for path in missing:
+            print(f"  {path.relative_to(ROOT)}", file=sys.stderr)
+        print(f"  {why}", file=sys.stderr)
+        raise SystemExit(1)
 
 
 def main(argv=None) -> int:
@@ -34,6 +59,11 @@ def main(argv=None) -> int:
     parser.add_argument("--seeds", default="1,2,3,4,5",
                         help="seeds for the comparison; fewer seeds is a faster smoke test")
     args = parser.parse_args(argv)
+
+    require([ROOT / "net" / "build_network.py"], "the network builder is part of the repository")
+    require([ROOT / "scripts" / "check_environment.py"], "the environment checks are part of the repository")
+    require([ROOT / "checkpoints" / "ppo-moderate.pt", ROOT / "checkpoints" / "dqn-moderate.pt"],
+            "the trained policies are committed; without them, run without --quick to train them first")
 
     if not args.skip_network:
         stage("build the symmetric network", [PYTHON, "net/build_network.py"])
@@ -50,7 +80,7 @@ def main(argv=None) -> int:
                                    "--seeds", args.seeds,
                                    "--profiles", "low,moderate,heavy,asymmetric",
                                    "--controllers", "fixed,ppo,dqn",
-                                   "--out", "runs/multiseed-reproduce.json"])
+                                   "--out", "runs/multiseed.json"])
     stage("plot the comparison", [PYTHON, "scripts/plot_comparison.py"])
     stage("explain the PPO policy", [PYTHON, "scripts/explain.py"])
     stage("coordination ablation", [PYTHON, "scripts/ablation_check.py"])
