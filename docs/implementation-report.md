@@ -267,7 +267,7 @@ reading the rest of the report.
 | Evaluation method 2: coordination ablation | built, `ablation_check.py` |
 | Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
-| Demonstration recording | built, `demo.mp4`, 33 s |
+| Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
 | Written report and five supporting pages | built |
 
 **Not done, in the order it costs marks.**
