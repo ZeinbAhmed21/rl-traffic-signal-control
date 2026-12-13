@@ -79,3 +79,44 @@ class PpoController:
         else:
             chosen = torch.distributions.Categorical(logits=logits).sample()
         return {agent: int(chosen[row]) for row, agent in enumerate(agents)}
+
+
+class PerJunctionController:
+    """One trained policy per junction, each with its own reward weights.
+
+    The coupled-network study needs the four agents to be able to behave differently.
+    A shared policy on a shared reward cannot do that: it learns one answer for four
+    identical inputs. This controller gives each junction its own network, trained on
+    that junction's own reward, so a junction charged for spillback can learn to hold
+    its green while a junction that is not charged learns something else.
+    """
+
+    name = "ppo-per-junction"
+
+    def __init__(self, checkpoints: dict[str, str | Path], deterministic: bool = True):
+        self.policies = {}
+        for agent, path in checkpoints.items():
+            state = torch.load(Path(path), map_location="cpu", weights_only=False)
+            policy = SharedPolicy(state["observation_size"], state["action_size"])
+            policy.load_state_dict(state["model"])
+            policy.eval()
+            self.policies[agent] = policy
+        self.deterministic = deterministic
+
+    def describe(self) -> str:
+        return f"one PPO policy per junction ({len(self.policies)} checkpoints)"
+
+    @torch.no_grad()
+    def act(self, observations, env) -> dict[str, int]:
+        actions = {}
+        for row, agent in enumerate(env.agents):
+            policy = self.policies[agent]
+            state = torch.tensor([observations[agent]], dtype=torch.float32)
+            mask = legal_mask(env, [agent])
+            logits, _ = policy(state)
+            logits = SharedPolicy.masked_logits(logits, mask)
+            if self.deterministic:
+                actions[agent] = int(torch.argmax(logits, dim=1).item())
+            else:
+                actions[agent] = int(torch.distributions.Categorical(logits=logits).sample().item())
+        return actions

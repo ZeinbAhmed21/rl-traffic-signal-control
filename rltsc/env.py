@@ -20,7 +20,7 @@ import sysconfig
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from .config import EnvConfig, NETWORK_FILE, PROGRAM_FILE
+from .config import EnvConfig, NETWORK_FILE, PROGRAM_FILE, network_files
 from .demand import build_demand
 from .network import Network
 from .signals import (
@@ -62,7 +62,8 @@ class TrafficSignalEnv:
     def __init__(self, config: EnvConfig | None = None, workdir: Path | str | None = None,
                  network: Network | None = None):
         self.config = config or EnvConfig()
-        self.network = network or Network()
+        self.net_file, self.program_file = network_files(self.config.network)
+        self.network = network or Network(self.net_file)
         self.agents = self.network.signal_ids
         self.workdir = (Path(workdir) if workdir is not None else Path.cwd() / "runs").resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
@@ -161,13 +162,13 @@ class TrafficSignalEnv:
             if len(phases) != PROGRAM_PHASE_COUNT:
                 raise RuntimeError(
                     f"{agent} is running a {len(phases)} phase program; "
-                    f"net/grid2x2.tll.xml should have been loaded as an additional file"
+                    f"{self.program_file.name} should have been loaded as an additional file"
                 )
             longest_green = max(phases[index].duration for index in GREEN_PHASE_INDEX)
             if self.config.max_green > longest_green:
                 raise RuntimeError(
                     f"max_green {self.config.max_green:g} s exceeds the {longest_green:g} s "
-                    f"green written in net/grid2x2.tll.xml"
+                    f"green written in {self.program_file.name}"
                 )
             traci.trafficlight.setPhase(agent, GREEN_PHASE_INDEX[0])
             self._phase[agent] = GREEN_PHASE_INDEX[0]
@@ -184,6 +185,7 @@ class TrafficSignalEnv:
             "duration": cfg.duration,
             "burn_in": cfg.burn_in,
             "decision_interval": cfg.decision_interval,
+            "network": cfg.network,
             "min_green": cfg.min_green,
             "max_green": cfg.max_green,
             "yellow_time": cfg.yellow_time,
@@ -230,9 +232,9 @@ class TrafficSignalEnv:
         root = ET.Element("configuration")
         ET.SubElement(root, "input").extend(
             [
-                ET.Element("net-file", {"value": str(NETWORK_FILE)}),
+                ET.Element("net-file", {"value": str(self.net_file)}),
                 ET.Element("route-files", {"value": str(routes)}),
-                ET.Element("additional-files", {"value": str(PROGRAM_FILE)}),
+                ET.Element("additional-files", {"value": str(self.program_file)}),
             ]
         )
         ET.SubElement(root, "time").extend(
@@ -340,6 +342,27 @@ class TrafficSignalEnv:
             min(wait / cfg.wait_norm, 3.0) for wait in waits
         ] + one_hot + [min(elapsed, 1.0)] + neighbour_features
 
+    def spillback_weight(self, agent: str) -> float:
+        """How hard this junction is charged for the queue it pushes downstream."""
+        weights = self.config.spillback
+        if not weights:
+            return 0.0
+        return float(weights[self.agents.index(agent)])
+
+    def _spillback(self, agent: str, stats=None) -> float:
+        """Queued vehicles on the links leaving this junction, per lane.
+
+        These lanes are not approach lanes, so they are not in the per-step lane
+        statistics; they are read directly, which is eight extra queries per step.
+        """
+        junction = self.network.junctions[agent]
+        total, lanes = 0.0, 0
+        for edge_id in junction.outgoing.values():
+            edge = self.network.edges[edge_id]
+            total += sum(self.traci.lane.getLastStepHaltingNumber(lane) for lane in edge.lane_ids)
+            lanes += edge.lanes
+        return total / max(1, lanes)
+
     def _reward(self, agent: str, stats) -> float:
         cfg = self.config
         lanes = self._approach_lanes[agent]
@@ -348,5 +371,6 @@ class TrafficSignalEnv:
         waiting = sum(stats[lane][2] for lane in lanes)
         queue_term = (halting / len(lanes)) / cfg.queue_norm
         wait_term = (waiting / max(1, vehicles)) / cfg.wait_norm
+        spillback_term = (self._spillback(agent, stats) / cfg.queue_norm) * self.spillback_weight(agent)
         cost = cfg.switch_cost if self._switched.get(agent) else 0.0
-        return -(cfg.alpha * wait_term + cfg.beta * queue_term + cost)
+        return -(cfg.alpha * wait_term + cfg.beta * queue_term + spillback_term + cost)

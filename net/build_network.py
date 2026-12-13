@@ -239,10 +239,68 @@ def summarise(nodes, edges, links, programs):
     print("  phase order:", " -> ".join(f"{index}:{phase['name']}" for index, phase in enumerate(sample)))
 
 
+def write_topology(spacing: float, suffix: str) -> None:
+    """Write a node and edge file for a grid whose junctions are `spacing` metres apart.
+
+    The default 400 m layout lives in the committed nodes.nod.xml and edges.edg.xml. A
+    shorter spacing is what couples the junctions: at 150 m a queue at one junction
+    reaches the junction behind it, which is the condition under which neighbouring
+    agents have something to coordinate about.
+    """
+    external = round(0.75 * spacing, 2)
+    far = round(spacing * 1.75, 2)
+    nodes = ET.Element("nodes")
+    nodes.append(ET.Comment(
+        f" Four signalised intersections {spacing:g} m apart, written by net/build_network.py with spacing {spacing:g}. "))
+    for identifier, (x, y) in {
+        "J00": (0.0, 0.0), "J10": (spacing, 0.0), "J01": (0.0, spacing), "J11": (spacing, spacing),
+    }.items():
+        ET.SubElement(nodes, "node", {"id": identifier, "x": f"{x:.2f}", "y": f"{y:.2f}", "type": "traffic_light"})
+    for identifier, (x, y) in {
+        "W0": (-external, 0.0), "S0": (0.0, -external), "E1": (far, 0.0), "S1": (spacing, -external),
+        "W2": (-external, spacing), "N2": (0.0, far), "E3": (far, spacing), "N3": (spacing, far),
+    }.items():
+        ET.SubElement(nodes, "node", {"id": identifier, "x": f"{x:.2f}", "y": f"{y:.2f}", "type": "priority"})
+    ET.indent(nodes, space="    ")
+    nodes_path = HERE / f"nodes{suffix}.nod.xml"
+    ET.ElementTree(nodes).write(nodes_path, encoding="UTF-8", xml_declaration=True)
+
+    edges = ET.Element("edges")
+    edges.append(ET.Comment(f" Two lanes per direction at 50 km/h, junction spacing {spacing:g} m. "))
+    internal = [
+        ("J00", "J10"), ("J10", "J00"), ("J00", "J01"), ("J01", "J00"),
+        ("J10", "J11"), ("J11", "J10"), ("J01", "J11"), ("J11", "J01"),
+    ]
+    legs = [
+        ("W0", "J00"), ("J00", "W0"), ("S0", "J00"), ("J00", "S0"),
+        ("E1", "J10"), ("J10", "E1"), ("S1", "J10"), ("J10", "S1"),
+        ("W2", "J01"), ("J01", "W2"), ("N2", "J01"), ("J01", "N2"),
+        ("E3", "J11"), ("J11", "E3"), ("N3", "J11"), ("J11", "N3"),
+    ]
+    for start, end in internal + legs:
+        ET.SubElement(edges, "edge", {
+            "id": f"{start}_{end}", "from": start, "to": end,
+            "numLanes": "2", "speed": "13.89", "priority": "2",
+        })
+    ET.indent(edges, space="    ")
+    ET.ElementTree(edges).write(HERE / f"edges{suffix}.edg.xml", encoding="UTF-8", xml_declaration=True)
+    print(f"wrote {nodes_path.name} and edges{suffix}.edg.xml for {spacing:g} m spacing")
+
+
 def main() -> None:
+    global NODES, EDGES, NET, TLL
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--keep-netconvert-log", action="store_true")
-    parser.parse_args()
+    parser.add_argument("--spacing", type=float, default=400.0,
+                        help="distance between junctions in metres; the committed default is 400")
+    parser.add_argument("--suffix", default="", help="suffix for the generated files, e.g. -short")
+    args = parser.parse_args()
+    if args.spacing != 400.0 or args.suffix:
+        write_topology(args.spacing, args.suffix)
+        NODES = HERE / f"nodes{args.suffix}.nod.xml"
+        EDGES = HERE / f"edges{args.suffix}.edg.xml"
+        NET = HERE / f"grid2x2{args.suffix}.net.xml"
+        TLL = HERE / f"grid2x2{args.suffix}.tll.xml"
     run_netconvert()
     nodes, edges, links = read_net()
     programs = build_programs(nodes, edges, links)

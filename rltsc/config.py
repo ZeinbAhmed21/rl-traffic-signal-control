@@ -9,6 +9,24 @@ PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 NETWORK_FILE = PACKAGE_ROOT / "net" / "grid2x2.net.xml"
 PROGRAM_FILE = PACKAGE_ROOT / "net" / "grid2x2.tll.xml"
 
+# The symmetric grid, and the coupled variant whose junctions are 150 m apart so a
+# queue at one junction reaches the one behind it. Both are built by
+# net/build_network.py and carry the same four-stage signal program.
+NETWORKS = {
+    "grid2x2": (NETWORK_FILE, PROGRAM_FILE),
+    "grid2x2-short": (
+        PACKAGE_ROOT / "net" / "grid2x2-short.net.xml",
+        PACKAGE_ROOT / "net" / "grid2x2-short.tll.xml",
+    ),
+}
+
+
+def network_files(name: str) -> tuple[Path, Path]:
+    """Network and program file for a named layout."""
+    if name not in NETWORKS:
+        raise ValueError(f"unknown network {name!r}, choose from {sorted(NETWORKS)}")
+    return NETWORKS[name]
+
 
 @dataclass(frozen=True)
 class EnvConfig:
@@ -37,6 +55,12 @@ class EnvConfig:
     # positive value prices the lost time of a clearance and pushes the policy back
     # towards decisions that depend on the traffic.
     switch_cost: float = 0.0
+
+    # The coupled network gives each junction a reward that also prices the queue it
+    # pushes onto its own outgoing links. One weight per junction, in the order of
+    # Network.signal_ids; zero everywhere reproduces the symmetric study exactly.
+    network: str = "grid2x2"
+    spillback: tuple[float, ...] = ()
 
     # observation
     # The coordination ablation switches the neighbouring-queue entries off, so the
@@ -98,6 +122,21 @@ PROFILES = {
             (620.0, 1e9, 100.0, 100.0),
         ],
     },
+    # The coupled profile is not described by one rate per axis: each external entry
+    # carries its own rate, and vehicles are biased towards continuing straight
+    # through the grid instead of turning out at the first exit. That makes the load
+    # on each junction different, which is what the four agents need in order to
+    # behave differently from one another.
+    "coupled": {
+        "description": "1900 veh/h, uneven per entry, with most traffic continuing straight",
+        "entries": {
+            "W0_J00": 400.0, "S0_J00": 100.0,
+            "E1_J10": 100.0, "S1_J10": 400.0,
+            "W2_J01": 200.0, "N2_J01": 200.0,
+            "E3_J11": 400.0, "N3_J11": 100.0,
+        },
+        "straight_bias": 0.75,
+    },
     "flip": {
         "description": "the heavy direction flips from east-west to north-south halfway through",
         "schedule": [
@@ -111,6 +150,8 @@ PROFILES = {
 def rate_at(profile: str, axis: str, when: float) -> float:
     """Entry rate in veh/h for one axis of one profile at a moment in the episode."""
     spec = PROFILES[profile]
+    if "entries" in spec:
+        return sum(spec["entries"].values())
     if "schedule" in spec:
         for start, end, east_west, north_south in spec["schedule"]:
             if start <= when < end:
@@ -122,6 +163,8 @@ def rate_at(profile: str, axis: str, when: float) -> float:
 def total_rate(profile: str, when: float | None = None) -> float:
     """Vehicles per hour offered across all eight entries, at a moment or as a peak."""
     spec = PROFILES[profile]
+    if "entries" in spec:
+        return sum(spec["entries"].values())
     if "schedule" in spec:
         if when is None:
             return max(4.0 * east_west + 4.0 * north_south

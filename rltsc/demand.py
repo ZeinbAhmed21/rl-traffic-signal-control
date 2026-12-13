@@ -69,6 +69,27 @@ def arrival_times_scheduled(profile: str, axis: str, duration: float, rng: rando
     return sorted(times)
 
 
+def exit_weights(network: Network, entry: str, options: list[str], bias: float) -> list[float]:
+    """Prefer the exits that continue the entry's direction of travel."""
+    edge = network.edges[entry]
+    ax, ay = network.coordinates[edge.from_node]
+    bx, by = network.coordinates[edge.to_node]
+    heading = (bx - ax, by - ay)
+    straight, turning = [], []
+    for option in options:
+        start = network.edges[option].from_node
+        tx, ty = network.coordinates[start]
+        direction = (tx - bx, ty - by)
+        dot = heading[0] * direction[0] + heading[1] * direction[1]
+        (straight if dot > 0 else turning).append(option)
+    weights = [0.0] * len(options)
+    for option in straight:
+        weights[options.index(option)] = bias / max(1, len(straight))
+    for option in turning:
+        weights[options.index(option)] = (1.0 - bias) / max(1, len(turning))
+    return weights
+
+
 def build_demand(
     network: Network,
     profile: str,
@@ -89,6 +110,20 @@ def build_demand(
     ET.SubElement(root, "vType", VEHICLE_TYPE)
 
     vehicles = []
+    if "entries" in spec:
+        # one rate per external entry, and a bias towards leaving the grid by the exit
+        # that continues the direction the vehicle entered on
+        bias = float(spec.get("straight_bias", 0.0))
+        for entry, rate in spec["entries"].items():
+            departures = arrival_times(float(rate), duration, rng)
+            home = network.edges[entry].to_node
+            options = [exit_edge for exit_edge in exits if network.edges[exit_edge].from_node != home]
+            weights = exit_weights(network, entry, options, bias)
+            for depart in departures:
+                destination = rng.choices(options, weights=weights, k=1)[0]
+                vehicles.append((depart, entry, destination))
+        entries = []
+
     for entry in entries:
         axis = network.entry_axis(entry)
         if "schedule" in spec:
