@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<additional>
+    <!-- Signal programs for the 2 x 2 grid, written by net/build_network.py. Four green stages per junction, each followed by a 3 s yellow clearance. -->
+    <tlLogic id="J00" type="static" programID="adaptive" offset="0">
+        <phase duration="60" state="GGGrrrrrGGGrrrrr" name="NS through and right" />
+        <phase duration="3" state="yyyrrrrryyyrrrrr" name="NS through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrGrrrrrrrGrrrr" name="NS left" />
+        <phase duration="3" state="rrryrrrrrrryrrrr" name="NS left clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrGGGrrrrrGGGr" name="EW through and right" />
+        <phase duration="3" state="rrrryyyrrrrryyyr" name="EW through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrrrrGrrrrrrrG" name="EW left" />
+        <phase duration="3" state="rrrrrrryrrrrrrry" name="EW left clearance" minDur="3" maxDur="3" />
+    </tlLogic>
+    <tlLogic id="J01" type="static" programID="adaptive" offset="0">
+        <phase duration="60" state="GGGrrrrrGGGrrrrr" name="NS through and right" />
+        <phase duration="3" state="yyyrrrrryyyrrrrr" name="NS through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrGrrrrrrrGrrrr" name="NS left" />
+        <phase duration="3" state="rrryrrrrrrryrrrr" name="NS left clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrGGGrrrrrGGGr" name="EW through and right" />
+        <phase duration="3" state="rrrryyyrrrrryyyr" name="EW through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrrrrGrrrrrrrG" name="EW left" />
+        <phase duration="3" state="rrrrrrryrrrrrrry" name="EW left clearance" minDur="3" maxDur="3" />
+    </tlLogic>
+    <tlLogic id="J10" type="static" programID="adaptive" offset="0">
+        <phase duration="60" state="GGGrrrrrGGGrrrrr" name="NS through and right" />
+        <phase duration="3" state="yyyrrrrryyyrrrrr" name="NS through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrGrrrrrrrGrrrr" name="NS left" />
+        <phase duration="3" state="rrryrrrrrrryrrrr" name="NS left clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrGGGrrrrrGGGr" name="EW through and right" />
+        <phase duration="3" state="rrrryyyrrrrryyyr" name="EW through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrrrrGrrrrrrrG" name="EW left" />
+        <phase duration="3" state="rrrrrrryrrrrrrry" name="EW left clearance" minDur="3" maxDur="3" />
+    </tlLogic>
+    <tlLogic id="J11" type="static" programID="adaptive" offset="0">
+        <phase duration="60" state="GGGrrrrrGGGrrrrr" name="NS through and right" />
+        <phase duration="3" state="yyyrrrrryyyrrrrr" name="NS through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrGrrrrrrrGrrrr" name="NS left" />
+        <phase duration="3" state="rrryrrrrrrryrrrr" name="NS left clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrGGGrrrrrGGGr" name="EW through and right" />
+        <phase duration="3" state="rrrryyyrrrrryyyr" name="EW through and right clearance" minDur="3" maxDur="3" />
+        <phase duration="60" state="rrrrrrrGrrrrrrrG" name="EW left" />
+        <phase duration="3" state="rrrrrrryrrrrrrry" name="EW left clearance" minDur="3" maxDur="3" />
+    </tlLogic>
+</additional>
