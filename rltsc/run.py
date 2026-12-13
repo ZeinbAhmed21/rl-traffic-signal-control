@@ -31,6 +31,8 @@ def parse_args(argv=None):
     parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
     parser.add_argument("--max-green", type=float, default=EnvConfig.max_green)
     parser.add_argument("--workdir", default=None, help="where routes, trip records and configs are written")
+    parser.add_argument("--no-neighbours", action="store_true",
+                        help="coordination ablation: zero the neighbouring-queue observations")
     parser.add_argument("--gui", action="store_true", help="open sumo-gui instead of running headless")
     parser.add_argument("--json", action="store_true", help="print the results as JSON")
     return parser.parse_args(argv)
@@ -51,6 +53,7 @@ def main(argv=None) -> int:
         min_green=args.min_green,
         max_green=args.max_green,
         gui=args.gui,
+        neighbour_features=not args.no_neighbours,
     )
     if args.controller == "dqn":
         from .dqn import DqnController

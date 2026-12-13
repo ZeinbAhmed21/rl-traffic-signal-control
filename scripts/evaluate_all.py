@@ -22,16 +22,23 @@ from rltsc.controllers import FixedTimeController  # noqa: E402
 from rltsc.env import TrafficSignalEnv  # noqa: E402
 from rltsc.metrics import summarise  # noqa: E402
 
-CHECKPOINTS = {"ppo": ROOT / "checkpoints" / "ppo-moderate.pt", "dqn": ROOT / "checkpoints" / "dqn-moderate.pt"}
+CHECKPOINTS = {
+    "ppo": ROOT / "checkpoints" / "ppo-moderate.pt",
+    "dqn": ROOT / "checkpoints" / "dqn-moderate.pt",
+    "ppo-ablation": ROOT / "checkpoints" / "ppo-no-neighbours.pt",
+}
+# the ablation policy was trained with the neighbouring-queue entries zeroed, so it
+# has to be evaluated the same way
+NEIGHBOURS = {"ppo-ablation": False}
 
 
 def build(controller: str):
     if controller == "fixed":
         return FixedTimeController()
-    if controller == "ppo":
+    if controller in ("ppo", "ppo-ablation"):
         from rltsc.policy import PpoController
 
-        return PpoController(CHECKPOINTS["ppo"])
+        return PpoController(CHECKPOINTS[controller])
     if controller == "dqn":
         from rltsc.dqn import DqnController
 
@@ -62,6 +69,7 @@ def main(argv=None) -> int:
                     if any(r["seed"] == seed and r["profile"] == profile and r["controller"] == name for r in results):
                         continue
                     controller = build(name)
+                    env.config = EnvConfig().with_overrides(neighbour_features=NEIGHBOURS.get(name, True))
                     observations, info = env.reset(seed=seed, profile=profile)
                     done = False
                     while not done:

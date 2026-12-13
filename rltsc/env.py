@@ -319,7 +319,7 @@ class TrafficSignalEnv:
         elapsed = self.green_elapsed(agent) / cfg.max_green
 
         neighbour_features = []
-        for neighbour in junction.neighbour_order:
+        for neighbour in (junction.neighbour_order if cfg.neighbour_features else []):
             incoming_edge, outgoing_edge = junction.neighbours[neighbour]
             for edge_id in (incoming_edge, outgoing_edge):
                 edge = self.network.edges[edge_id]

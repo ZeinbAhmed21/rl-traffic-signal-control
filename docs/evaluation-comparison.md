@@ -57,3 +57,26 @@ profiles and DQN leads on the fourth, not that one dominates the other. The heav
 where DQN is least stable: its standard deviation over seeds is 18.8 s against 6.0 s for PPO.
 
 ![comparison](comparison.png)
+
+---
+
+# Evaluation method 2: coordination ablation (in progress)
+
+The same PPO recipe with the four neighbouring-queue entries of the observation zeroed, so each
+junction sees only its own approaches. 95 training episodes against 110 for the full policy.
+
+**Status: the first evaluation came back identical to the full policy, to the last decimal, on all
+five seeds and all four profiles.** That is either a real result (the neighbouring observations carry
+no weight in either policy's decisions, so removing them changes nothing) or a wiring fault in the
+evaluation, and the two have not been told apart yet. It is recorded here as open, not as a finding.
+
+The next step is to check it directly: compare the two policies' actions on the same observations with
+non-zero neighbour entries, and look at how much the neighbour inputs move each policy's action
+probability. Until that is done, no ablation claim belongs in the report.
+
+Reproduce what exists so far:
+
+```bash
+python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out runs/ablation.json
+```

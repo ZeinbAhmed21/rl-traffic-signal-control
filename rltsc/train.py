@@ -36,6 +36,8 @@ def parse_args(argv=None):
     parser.add_argument("--entropy", type=float, default=0.01)
     parser.add_argument("--save-every", type=int, default=25, help="checkpoint interval in episodes")
     parser.add_argument("--resume", action="store_true", help="continue from an existing checkpoint")
+    parser.add_argument("--no-neighbours", action="store_true",
+                        help="coordination ablation: zero the neighbouring-queue observations")
     parser.add_argument("--quiet", action="store_true")
     return parser.parse_args(argv)
 
@@ -43,7 +45,8 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     args = parse_args(argv)
     config = EnvConfig().with_overrides(
-        duration=args.duration, burn_in=0.0, decision_interval=args.decision_interval, profile=args.profile
+        duration=args.duration, burn_in=0.0, decision_interval=args.decision_interval, profile=args.profile,
+        neighbour_features=not args.no_neighbours,
     )
     settings = PpoSettings(learning_rate=args.learning_rate, entropy_coef=args.entropy)
     log_path = Path(args.log)
@@ -107,7 +110,8 @@ def main(argv=None) -> int:
             if episode % max(1, args.save_every) == 0:
                 trainer.save(checkpoint, episodes=done_episodes + episode, profile=args.profile,
                              duration=args.duration, decision_interval=args.decision_interval,
-                             training_seeds=args.training_seeds, seed=args.seed)
+                             training_seeds=args.training_seeds, seed=args.seed,
+                     neighbour_features=not args.no_neighbours)
             if not args.quiet and (episode == 1 or episode % 5 == 0):
                 window = rows[-10:]
                 print(f"episode {episode:4d}  seed {seed:2d}  "
@@ -117,7 +121,8 @@ def main(argv=None) -> int:
 
         trainer.save(checkpoint, episodes=done_episodes + args.episodes, profile=args.profile,
                      duration=args.duration, decision_interval=args.decision_interval,
-                     training_seeds=args.training_seeds, seed=args.seed)
+                     training_seeds=args.training_seeds, seed=args.seed,
+                     neighbour_features=not args.no_neighbours)
 
     append = args.resume and log_path.exists()
     with log_path.open("a" if append else "w", newline="") as handle:

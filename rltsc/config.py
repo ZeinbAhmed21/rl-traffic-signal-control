@@ -33,6 +33,12 @@ class EnvConfig:
     wait_norm: float = 60.0     # seconds of accumulated waiting per vehicle
     queue_norm: float = 10.0    # halting vehicles per approach lane
 
+    # observation
+    # The coordination ablation switches the neighbouring-queue entries off, so the
+    # policy sees only its own junction. The vector keeps its length, those entries
+    # are simply zero.
+    neighbour_features: bool = True
+
     # measurement
     metric_interval: float = 5.0
 
