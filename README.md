@@ -214,18 +214,20 @@ the low demand level is as high as at the heavy one.
 ## PPO results
 
 One shared policy across the four junctions, trained on the moderate profile for 110 episodes and
-then evaluated unchanged on all four profiles, with the same demand seed as the baseline:
+then evaluated unchanged on all four profiles, with the same demand seed as the baseline. Bold is
+PPO, seed 42:
 
-| Profile | Waiting time [s/veh] fixed | PPO | change | Queue [veh/lane] fixed | PPO | Throughput [veh/h] fixed | PPO | Travel time [s] fixed | PPO |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 82.5 | **44.5** (-46%) | 0.32 | **0.17** | 486 | **462** | 184.9 | **147.7** |
+| moderate | 76.3 | **47.9** (-37%) | 0.71 | **0.47** | 1176 | **1158** | 181.1 | **151.8** |
+| heavy | 95.5 | **57.0** (-40%) | 1.98 | **1.15** | 2310 | **2352** | 206.2 | **164.1** |
+| asymmetric | 81.5 | **53.9** (-34%) | 1.32 | **0.89** | 1860 | **1800** | 188.2 | **159.2** |
 
-**Seed 42**
-
-| low | 82.5 | 44.5 | -46% | 0.32 | 0.17 | 486 | 462 | 184.9 | 147.7 |
-
-Waiting time falls in every profile on both seeds, by 34% to 42%. Queue length and travel time fall
-with it; throughput stays level. Full tables for seeds 42 and 43, the training curve and the
-reproduction commands are in [docs/results-ppo.md](docs/results-ppo.md).
+Waiting time falls by 38% on average across the four profiles and both seeds
+tested (42 and 43), queue length and travel time fall with it, and throughput stays level. The
+second seed, the training curve and the reproduction commands are in
+[docs/results-ppo.md](docs/results-ppo.md).
 
 ```bash
 python -m rltsc.train --profile moderate --episodes 110      # about four minutes
