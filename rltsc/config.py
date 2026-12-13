@@ -49,6 +49,9 @@ class EnvConfig:
 
     # recording
     gui_settings: str | None = None
+    # TraCI port; None lets the environment pick one per episode, which avoids clashing
+    # with a simulation that is still shutting down
+    port: int | None = None
 
     # run
     profile: str = "moderate"

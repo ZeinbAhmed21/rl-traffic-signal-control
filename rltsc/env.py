@@ -146,7 +146,8 @@ class TrafficSignalEnv:
         import traci
 
         self._episode += 1
-        traci.start([find_sumo_binary(cfg.gui), "-c", str(sumocfg)], port=8813 + self._episode % 60)
+        port = cfg.port if cfg.port is not None else 8813 + self._episode % 60
+        traci.start([find_sumo_binary(cfg.gui), "-c", str(sumocfg)], port=port)
         self._traci = traci
         self.time = traci.simulation.getTime()
 

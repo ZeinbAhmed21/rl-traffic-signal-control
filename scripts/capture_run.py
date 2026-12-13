@@ -46,6 +46,7 @@ def parse_args(argv=None):
     parser.add_argument("--from-time", type=float, default=None,
                         help="simulation time at which the first frame is taken")
     parser.add_argument("--gui-settings", default=None, help="sumo-gui view settings file")
+    parser.add_argument("--port", type=int, default=None, help="TraCI port, to avoid a busy one")
     parser.add_argument("--recolour-lanes", action="store_true",
                         help="repaint near-black lane pixels light grey, for the dark scheme")
     parser.add_argument("--boundary", default="-360,-360,760,760",
@@ -64,11 +65,16 @@ def main(argv=None) -> int:
         duration=args.seconds, burn_in=0.0, profile=args.profile, seed=args.seed, gui=True,
         min_green=args.min_green if args.min_green is not None else EnvConfig.min_green,
         gui_settings=args.gui_settings,
+        port=args.port,
     )
     if args.controller == "ppo":
         from rltsc.policy import PpoController
 
         controller = PpoController(args.checkpoint or ROOT / "checkpoints" / "ppo-varying.pt")
+    elif args.controller == "dqn":
+        from rltsc.dqn import DqnController
+
+        controller = DqnController(args.checkpoint or ROOT / "checkpoints" / "dqn-moderate.pt")
     else:
         controller = make_controller(args.controller, seed=args.seed)
     every = max(1.0, args.seconds / args.frames)
