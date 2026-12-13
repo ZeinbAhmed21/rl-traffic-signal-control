@@ -60,23 +60,46 @@ where DQN is least stable: its standard deviation over seeds is 18.8 s against 6
 
 ---
 
-# Evaluation method 2: coordination ablation (in progress)
+# Evaluation method 2: coordination ablation
 
-The same PPO recipe with the four neighbouring-queue entries of the observation zeroed, so each
-junction sees only its own approaches. 95 training episodes against 110 for the full policy.
+The same PPO algorithm and training recipe, but with the four neighbouring-queue entries of the
+observation zeroed, so each junction sees only its own approaches. 95 training episodes against 110
+for the full policy, evaluated on the same five seeds and the same demand as everything above.
 
-**Status: the first evaluation came back identical to the full policy, to the last decimal, on all
-five seeds and all four profiles.** That is either a real result (the neighbouring observations carry
-no weight in either policy's decisions, so removing them changes nothing) or a wiring fault in the
-evaluation, and the two have not been told apart yet. It is recorded here as open, not as a finding.
+## Result
 
-The next step is to check it directly: compare the two policies' actions on the same observations with
-non-zero neighbour entries, and look at how much the neighbour inputs move each policy's action
-probability. Until that is done, no ablation claim belongs in the report.
+The ablated policy reproduces the full policy's waiting time to the last decimal on all five seeds
+and all four profiles. That looked like a wiring fault, so it was checked directly with
+`scripts/ablation_check.py`:
 
-Reproduce what exists so far:
+| Check | Result |
+| --- | --- |
+| A. does the environment switch work? | neighbour entries non-zero in 80 of 81 sampled states when enabled, 0 of 81 when disabled |
+| B. how much do those entries move the full policy's switch probability? | mean change 0.0004, largest 0.0030, decisions moved by more than 0.01: **0 of 240** |
+| B. same for the ablated policy | mean change 0.0001, largest 0.0004, 0 of 240 |
+| C. do the two independently trained policies agree? | **240 of 240 decisions identical** |
+
+So it is not a wiring fault. The trained policy gives the neighbouring-queue entries essentially no
+weight, and two independent training runs converge to the same purely local rule, which is why the
+ablation changes nothing.
+
+## What this says
+
+On this grid, explicit coordination through neighbouring queues adds nothing measurable. Each junction
+does as well by looking only at its own four approaches. That is a real result about this
+environment, and the plausible reasons are worth stating: the four junctions are 400 m apart, so at
+these demand levels queues rarely spill back across a junction; the junctions are identical and share
+one policy, so the best local rule is the same everywhere; and the four stages already give each
+approach a fair share of green, which leaves little for a neighbour's queue to improve.
+
+The caveat to carry into the report: this shows coordination is not needed *here*, not that
+coordination never helps. A grid with shorter links, heavier demand or asymmetric layouts could still
+benefit, and that would need its own ablation.
+
+Reproduce:
 
 ```bash
 python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out runs/ablation.json
+python scripts/ablation_check.py
 ```

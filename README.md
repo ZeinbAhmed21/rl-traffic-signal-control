@@ -277,8 +277,7 @@ mean and the spread instead of a single number (waiting time, s per vehicle):
 
 Both learned controllers beat the fixed plan everywhere by 30 to 50 s per vehicle, far more than the
 seed spread. PPO and DQN are level on low, moderate and heavy demand; on asymmetric demand DQN leads
-by 5.1 s (paired t = 3.19). Full tables, all four metrics and the reasoning are in
-[docs/evaluation-comparison.md](docs/evaluation-comparison.md).
+by 5.1 s (paired t = 3.19).
 
 ```bash
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
@@ -286,8 +285,21 @@ python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
 
 ![comparison](docs/comparison.png)
 
+### Method 2: coordination ablation
+
+The same PPO recipe trained with the neighbouring-queue observations zeroed. It reproduces the full
+policy exactly, and `scripts/ablation_check.py` shows why: the trained policy gives those entries no
+weight (removing them moves no decision by more than 0.01), and two independent runs converge to the
+same local rule (240 of 240 decisions identical). On this grid, coordination through neighbouring
+queues adds nothing measurable. Full reasoning and caveats in
+[docs/evaluation-comparison.md](docs/evaluation-comparison.md).
+
+```bash
+python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
+python scripts/ablation_check.py
+```
+
 ## Repository status
 
-The environment, the fixed-time baseline, the PPO and DQN controllers and the paired multi-seed
-comparison are in place. Still to come: the coordination ablation (evaluation method 2), the feature
-attribution analysis and the report.
+The environment, the fixed-time baseline, the PPO and DQN controllers and both evaluation methods are
+in place. Still to come: the two explainability methods, the demo and the report.
