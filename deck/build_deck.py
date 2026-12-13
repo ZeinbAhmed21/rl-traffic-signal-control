@@ -35,6 +35,16 @@ HAIR = RGBColor(0xD9, 0xD0, 0xC3)
 SERIF = "Cambria"
 SANS = "Calibri"
 
+# The team, copied from the Phase 1 proposal: Traffic_Signal_Control_Phase1.docx,
+# page 1, "PROJECT TEAM" table. Full names and student IDs, in the proposal's order.
+TEAM = [
+    ("ابراهيم حمدى ابراهيم محمد", "931230009"),
+    ("زينب احمد انور خليل", "931230127"),
+    ("احمد رجب صابر عبدالجليل", "931230026"),
+    ("افنان محمد امين سعد", "931250541"),
+]
+ARABIC = "Arial"  # has Arabic coverage in PowerPoint on Windows and macOS
+
 
 def flat(shape):
     """Drop the theme style (and its shadow) so the shape reads as a printed panel."""
@@ -105,6 +115,26 @@ def txt(slide, x, y, w, h, text, size=16, font=SANS, color=INK, bold=False,
     return box
 
 
+def rtl(slide, x, y, w, h, lines, size=15, font=ARABIC, color=INK, bold=False,
+        align=PP_ALIGN.RIGHT, spacing=1.2):
+    """A right-to-left text block: one paragraph per line, marked rtl so Arabic reads right."""
+    box = txt(slide, x, y, w, h, "\n".join(lines), size=size, font=font, color=color,
+              bold=bold, align=align, spacing=spacing)
+    from pptx.oxml.ns import qn
+
+    for para in box.text_frame.paragraphs:
+        p_pr = para._p.get_or_add_pPr()
+        p_pr.set("rtl", "1")
+        for run in para.runs:
+            r_pr = run.font._rPr
+            cs = r_pr.find(qn("a:cs"))
+            if cs is None:
+                cs = r_pr.makeelement(qn("a:cs"), {})
+                r_pr.append(cs)
+            cs.set("typeface", font)  # Arabic takes the complex-script face, not the latin one
+    return box
+
+
 def eyebrow(slide, text, y=0.52):
     txt(slide, M, y, 8.0, 0.24, text.upper(), size=10, color=TERRA, bold=True)
 
@@ -165,19 +195,24 @@ def build():
     txt(s, M, 1.28, 9.6, 0.3, "REINFORCEMENT LEARNING PROJECT", size=11, color=TERRA, bold=True)
     txt(s, M, 1.72, 10.6, 2.4,
         "Traffic signal control\nwith four agents", size=54, font=SERIF, spacing=1.02)
-    txt(s, M, 4.02, 9.4, 0.9,
+    txt(s, M, 3.98, 9.4, 0.5,
         "Multi-agent reinforcement learning and explainable AI on a 2 x 2 SUMO grid",
         size=19, color=DIM, spacing=1.2)
-    rule(s, 5.25, color=HAIR)
-    txt(s, M, 5.45, 6.4, 1.2,
+    rule(s, 4.42, color=HAIR)
+    txt(s, M, 4.86, 5.6, 1.4,
         "Faculty of Computers and Information, Helwan National University\n"
         "Reinforcement Learning course project",
-        size=14, color=INK, spacing=1.3)
-    txt(s, M, 6.55, 6.4, 0.4, "Final report, Phase 2 and Phase 3  ·  December 2026",
+        size=14, color=INK, spacing=1.35)
+    txt(s, M, 5.78, 5.6, 0.4, "Final report, Phase 2 and Phase 3  ·  December 2026",
         size=12, color=DIM)
-    txt(s, W - M - 3.6, 5.45, 3.6, 1.2,
-        "SUMO 1.29  ·  900 s episodes\nPPO and DQN, five seeds", size=12, color=DIM,
-        align=PP_ALIGN.RIGHT, spacing=1.3)
+    txt(s, W - M - 3.0, 4.56, 3.0, 0.24, "TEAM", size=10, color=TERRA, bold=True,
+        align=PP_ALIGN.RIGHT)
+    for row, (name, student_id) in enumerate(TEAM):
+        y = 4.88 + 0.44 * row
+        rtl(s, 7.7, y, 4.8, 0.4, [name], size=14)
+        txt(s, 6.2, y + 0.04, 1.3, 0.3, student_id, size=12, color=DIM, align=PP_ALIGN.RIGHT)
+    txt(s, W - M - 5.4, 1.3, 5.4, 0.3, "SUMO 1.29  ·  PPO and DQN  ·  five seeds", size=11,
+        color=DIM, align=PP_ALIGN.RIGHT)
 
     # 2 ------------------------------------------------------------- questions
     s = blank(prs)
