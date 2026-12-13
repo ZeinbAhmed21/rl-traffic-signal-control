@@ -64,7 +64,7 @@ class TrafficSignalEnv:
         self.config = config or EnvConfig()
         self.network = network or Network()
         self.agents = self.network.signal_ids
-        self.workdir = Path(workdir) if workdir is not None else Path.cwd() / "runs"
+        self.workdir = (Path(workdir) if workdir is not None else Path.cwd() / "runs").resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
 
         self.limits = SafetyLimits(
