@@ -292,6 +292,7 @@ python gui/build_page.py && python -m http.server 8000 --directory gui   # the r
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
 | `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
+| `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
 
 **The interactive page.** `gui/index.html` replays one recorded episode for the three controllers side
@@ -333,14 +334,14 @@ reading the rest of the report.
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
 | Written report and five supporting pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
+| Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
 **Not done, in the order it costs marks.**
 
 1. The team is four names in the Phase 1 submission where the brief asks for six.
 2. The written roles-and-responsibilities statement for the four agents is thin: the report explains
    what each agent does mechanically, not who was responsible for what in the team.
-3. A presentation deck does not exist yet.
-4. The course submission form is filled in by the author, not by the repository, so nothing here can
+3. The course submission form is filled in by the author, not by the repository, so nothing here can
    stand in for it.
 
 **What would strengthen the result rather than pad it.** A third seed set on the first comparison,
