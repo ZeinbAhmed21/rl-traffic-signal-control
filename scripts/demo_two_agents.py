@@ -4,8 +4,8 @@
 The view is zoomed on two neighbouring junctions so both agents are on screen at once,
 each with its own signal state drawn on its own junction. The run uses the queue-pressure
 rule, the comparison rule from the report, because it makes the two agents visibly decide
-differently; the learned policy drives all four junctions in lockstep, which makes for a
-poor picture of two agents even though it is the finding.
+differently; the PPO policy drives all four junctions in lockstep (the DQN policy does not),
+which makes for a poor picture of two agents even though it is the finding.
 
 The second half runs one short episode with the fixed-time plan, PPO and DQN and plots the
 queue each one left behind, so the recording ends on a measured comparison rather than a
