@@ -27,10 +27,19 @@ seed, so the vehicles are identical. 900 s simulated, measured over the last 600
 | heavy | 84.8 | **56.6** (-33%) | 1.66 | **1.09** | 2316 | **2280** | 192.7 | **161.4** |
 | asymmetric | 105.5 | **68.6** (-35%) | 1.96 | **1.24** | 1884 | **1920** | 214.1 | **177.8** |
 
-Waiting time falls in every profile on both seeds, by 38% on average. Queue
-length and travel time fall with it. Throughput is level: slightly lower at low demand, because
-a shorter wait leaves a few more vehicles still driving when the episode ends, and slightly
-higher at heavy demand.
+## Seed 44
+
+| Profile | Waiting time [s/veh] |  | Queue [veh/lane] |  | Throughput [veh/h] |  | Travel time [s] |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 70.9 | **45.4** (-36%) | 0.23 | **0.15** | 408 | **372** | 168.5 | **144.4** |
+| moderate | 78.3 | **52.3** (-33%) | 0.92 | **0.59** | 1422 | **1428** | 184.2 | **157.3** |
+| heavy | 92.0 | **69.4** (-25%) | 2.15 | **1.66** | 2286 | **2262** | 200.2 | **178.9** |
+| asymmetric | 88.5 | **53.1** (-40%) | 1.53 | **0.93** | 2040 | **1998** | 195.0 | **157.2** |
+
+Waiting time falls in every profile on all three seeds: 33% to 43% below the fixed plan across the
+four profiles, averaging 37%. Queue length and travel time fall with it. Throughput stays close to
+the fixed plan and can land slightly either side of it, because a shorter wait leaves a few more
+vehicles still driving when the episode ends.
 
 ![training curve](training.png)
 

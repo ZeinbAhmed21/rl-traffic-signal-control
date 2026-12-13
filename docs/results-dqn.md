@@ -29,6 +29,15 @@ and measured over the last 600 s.
 | heavy | 84.8 | 56.6 | 47.6 |
 | asymmetric | 105.5 | 68.6 | 58.9 |
 
+### Seed 44
+
+| Profile | Fixed-time | PPO | DQN |
+| --- | --- | --- | --- |
+| low | 70.9 | 45.4 | 39.6 |
+| moderate | 78.3 | 52.3 | 46.2 |
+| heavy | 92.0 | 69.4 | 66.0 |
+| asymmetric | 88.5 | 53.1 | 49.9 |
+
 ## All four measurements, seed 42
 
 | Profile | Controller | Queue [veh/lane] | Throughput [veh/h] | Travel time [s] |
@@ -48,25 +57,35 @@ and measured over the last 600 s.
 
 ## What the numbers say
 
-Averaged over the two seeds:
+Averaged over the three seeds:
 
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 78.8 | 43.0 | 41.7 |
-| moderate | 76.1 | 47.7 | 42.4 |
-| heavy | 90.1 | 56.8 | 63.1 |
-| asymmetric | 93.5 | 61.3 | 51.2 |
+| low | 76.2 | 43.8 | 41.0 |
+| moderate | 76.8 | 49.2 | 43.6 |
+| heavy | 90.8 | 61.0 | 64.1 |
+| asymmetric | 91.8 | 58.5 | 50.8 |
 
-Both learned controllers beat the fixed-time plan in every profile and on both seeds. DQN is now
-trained for the same 110 episodes as PPO; the earlier version of this page reported a 100-episode
-DQN, which made the two algorithms look level when they were not. At this budget DQN waits less
-than PPO in six of the eight profile-and-seed cells, and the one clear exception is heavy demand at
-seed 42 (78.6 s against 57.0 s), which the five-seed paired comparison in
-[evaluation-comparison.md](evaluation-comparison.md) shows to be seed variation rather than a
-systematic weakness.
+Both learned controllers beat the fixed-time plan in every profile and on all three seeds. DQN is
+now trained for the same 110 episodes as PPO; the earlier version of this page reported a
+100-episode DQN, which made the two algorithms look level when they were not.
 
-What holds across both seeds: every learned controller waits less than the fixed-time plan, and
-DQN does it with a simpler algorithm and a much smaller network.
+Where the two learned controllers separate is profile-dependent, and the honest summary is narrower
+than "DQN is better":
+
+- **moderate and asymmetric:** DQN waits less than PPO on all three seeds, and in the five-seed
+  paired comparison in [evaluation-comparison.md](evaluation-comparison.md) the difference is
+  outside seed noise on both (5.1 and 6.9 s per vehicle).
+- **low:** DQN wins two of the three seeds (38.4 against 44.5, 39.6 against 45.4) and loses one
+  (45.1 against 41.5); the five-seed paired difference there is 6.9 s in DQN's favour with
+  t = 6.71, so the average favours DQN while a single seed can go the other way.
+- **heavy:** the two swap places depending on which seeds are used. On seeds 42, 43 and 44 PPO
+  averages 61.0 s against DQN's 64.1 s; on seeds 1 to 5 the same two checkpoints give DQN 58.5 s
+  against PPO's 62.9 s, and that paired difference is inside the noise (t = 2.07). Heavy demand is
+  the one profile where this page does not claim a ranking.
+
+What holds everywhere: every learned controller waits less than the fixed-time plan, by 30 s per
+vehicle or more, and DQN does it with a simpler algorithm and a much smaller network.
 
 ![training curve](training-dqn.png)
 
