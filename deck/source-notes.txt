@@ -1,0 +1,77 @@
+Source of every number in the deck
+==================================
+
+Slide 3  Environment
+  2x2 grid, four signalised junctions, 400 m links      docs/implementation-report.md, section 2
+  six demand profiles on this grid, two changing        docs/implementation-report.md, section 3
+  inside an episode (surge, flip); a seventh profile,
+  coupled, belongs to the 150 m network                  rltsc/config.py PROFILES
+  10 s minimum green, 60 s maximum, 3 s yellow          rltsc/config.py (min_green, max_green),
+                                                         rltsc/signals.py
+  learned stage 13 s, cycle 52 s                         docs/what-the-policy-learned.md
+
+Slide 4  Observation, action, reward
+  17 numbers per junction                                rltsc/env.py, observation assembly
+  two actions: hold the stage, or serve the next one     rltsc/env.py
+  reward is waiting time plus a queue penalty            rltsc/env.py, per-junction reward
+  safety limits outside the policy (min green, max green, clearance)
+                                                         rltsc/env.py, signal limits
+
+Slide 5  Four agents, one shared policy
+  one junction per agent, neighbours' queues only        rltsc/env.py, observation (lines 103-116)
+  per-agent reward                                       rltsc/env.py, reward (line 208)
+  0 of 120 decision instants differed                    docs/what-the-policy-learned.md
+  four free policies = the coupled-network study         docs/coupled-network.md, per-junction policies
+
+Slide 6  Two measurements
+  paired seeds, five seeds on the second comparison      docs/evaluation-comparison.md, method
+  coupling ablation: 150 m links, 1900 veh/h             docs/coupled-network.md, setup
+
+Slide 7  Waiting time per vehicle (5-seed means)
+  low         75.7 / 45.6 / 38.7 s                       docs/evaluation-comparison.md
+  moderate    78.5 / 46.5 / 41.5 s                       docs/evaluation-comparison.md
+  heavy       91.9 / 62.9 / 58.5 s  (inside seed noise)  docs/evaluation-comparison.md
+  asymmetric  86.7 / 57.0 / 50.1 s                       docs/evaluation-comparison.md
+  order in each column: fixed-time, PPO, DQN
+
+Slide 8  Cycle length
+  switch preferred in 95.4-97.5% of 500 decisions        docs/what-the-policy-learned.md
+  13 s stage, 52 s cycle; 8 of 8 runs identical          docs/what-the-policy-learned.md
+  seed 42 low 44.49 s, moderate 47.95 s                  docs/what-the-policy-learned.md
+  seed 43 heavy 56.62 s, asymmetric 68.63 s              docs/what-the-policy-learned.md
+  minimum-cycle controller reproduces the learned policy docs/implementation-report.md, section 12
+                                                         (minimum-cycle controller, built)
+
+Slide 9  Divergence
+  121 decision instants per episode                      docs/coupled-network.md, divergence paragraph
+  DQN differs from PPO in 100% of instants, five seeds   docs/coupled-network.md, divergence paragraph
+  41.47 +- 2.27 s (DQN) against 46.54 +- 1.54 s (PPO)    docs/coupled-network.md, divergence paragraph
+  queue-pressure rule differs in 62.5% on the loose grid docs/coupled-network.md, divergence paragraph
+
+Slide 10  Coupled network, 150 m links
+  fixed 112 s cycle     85.86 s                          docs/coupled-network.md, table
+  fixed 12 s cycle      57.13 s                          docs/coupled-network.md, table
+  minimum cycle         55.47 s                          docs/coupled-network.md, table
+  queue pressure        144.46 s                         docs/coupled-network.md, table
+  PPO shared policy     55.47 s                          docs/coupled-network.md, table
+  PPO one policy each   55.47 s                          docs/coupled-network.md, table
+  0.0% divergence between the four per-junction policies docs/coupled-network.md
+
+Slide 11  What the policy reads
+  stage_0 permutation importance 0.0067 s                docs/explainability.md
+  queue_east and queue_north 0.0009 s                    docs/explainability.md
+  250 decisions, 20 shuffles                             docs/explainability.md, method
+  500 sampled decisions, 0.0% action flips               docs/explainability.md
+
+Slide 12  Replay page
+  one recorded episode, three controllers, four explained decisions
+                                                         gui/index.html, docs/implementation-report.md, section 11
+
+Slide 13  Limits
+  two seeds, then five                                   docs/evaluation-comparison.md
+  one coupling strength, 150 m, three seeds              docs/coupled-network.md
+  saturated policies                                     docs/what-the-policy-learned.md
+  simulation only, no field data                         docs/implementation-report.md, section 12
+
+Slide 14  Take-away
+  no new numbers.
