@@ -37,6 +37,24 @@ class FixedTimeController:
         return f"fixed-time plan, {self.green_time:g} s green per stage"
 
 
+class MinimumCycleController:
+    """Switch at the earliest legal moment, every time.
+
+    This is the shortest cycle the safety rules allow: the minimum green, then the
+    clearance, then the next stage. It exists as a reference, because a policy that
+    always asks to switch behaves exactly like this, and the comparison has to be able
+    to say so.
+    """
+
+    name = "min-cycle"
+
+    def act(self, observations, env) -> dict[str, int]:
+        return {agent: SWITCH for agent in env.agents}
+
+    def describe(self) -> str:
+        return "shortest legal cycle: switch as soon as the minimum green allows"
+
+
 class RandomController:
     """Uniform random switching inside the legal action set.
 
@@ -67,6 +85,8 @@ class RandomController:
 def make_controller(name: str, seed: int = 0):
     if name in ("fixed", "fixed-time", "baseline"):
         return FixedTimeController()
+    if name in ("min-cycle", "mincycle"):
+        return MinimumCycleController()
     if name == "random":
         return RandomController(seed=seed)
     raise ValueError(f"unknown controller {name!r}, choose from fixed or random")

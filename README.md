@@ -31,6 +31,15 @@ Each agent acts on its own observations but also receives selected measurements 
 
 After training, SHAP-based feature attribution examines which observations are associated with a chosen action: queues, delays, current phase, and neighbouring traffic. Explanations are shown for routine and high-congestion cases. Attribution indicates model association, not verified causality.
 
+## Read this before the results
+
+The learned controllers beat the fixed-time plan by 30 to 50 s per vehicle, but
+[what-the-policy-learned.md](docs/what-the-policy-learned.md) shows what that actually is: the PPO
+policy asks to switch at every decision, which makes it the shortest legal cycle, and a hand-written
+three-line controller reproduces its numbers exactly on all four profiles and both seeds. The gain is
+the cycle length, not adaptation to traffic. The numbers below are correct; the interpretation has to
+include that page.
+
 ## Evaluation plan
 
 Learned control is compared with a fixed-time schedule under identical network layouts, demand profiles, and evaluation seeds. The scenarios cover low, moderate, heavy, and directionally asymmetric traffic.
@@ -301,5 +310,8 @@ python scripts/ablation_check.py
 
 ## Repository status
 
-The environment, the fixed-time baseline, the PPO and DQN controllers and both evaluation methods are
-in place. Still to come: the two explainability methods, the demo and the report.
+The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods and
+both explainability methods are in place. The learned policies turn out to be the minimum legal cycle
+rather than adaptive controllers, which is documented in docs/what-the-policy-learned.md and sets the
+next piece of work: a switching cost and a longer minimum green. Still to come: the demo and the
+report.

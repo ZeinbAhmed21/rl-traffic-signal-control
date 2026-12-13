@@ -1,3 +1,8 @@
+> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+> policies ask to switch at every decision, which makes them the shortest legal cycle; a
+> hand-written controller reproduces their numbers exactly. The measurements here are correct,
+> the interpretation is not complete without that page.
+
 # DQN against the fixed-time baseline and PPO
 
 Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so

@@ -1,3 +1,8 @@
+> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+> policies ask to switch at every decision, which makes them the shortest legal cycle; a
+> hand-written controller reproduces their numbers exactly. The measurements here are correct,
+> the interpretation is not complete without that page.
+
 # PPO against the fixed-time baseline
 
 One shared policy across the four junctions, trained on the moderate profile only and then
