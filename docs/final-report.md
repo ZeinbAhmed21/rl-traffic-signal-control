@@ -330,12 +330,26 @@ python gui/build_page.py && python -m http.server 8000 --directory gui   # the r
 | --- | --- |
 | `net/` | network sources, generated network and signal programs, build script |
 | `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
-| `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, frame capture |
+| `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, the recording tools |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
 | `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
+
+**Scripts that are not in the one-command run.** `scripts/reproduce.py` calls most of the scripts; four
+are called by nothing, and each of them produced a file that is committed:
+
+| Script | What it produced |
+| --- | --- |
+| `scripts/plot_network.py` | `docs/network.png`, the drawing of the 2 x 2 grid that the README shows |
+| `scripts/demo_two_agents.py` | `docs/demo-two-agents.mp4` |
+| `scripts/demo_explanation.py` | `docs/demo-explanation.mp4` |
+| `scripts/capture_run.py` | frames of an episode from `sumo-gui`, written to `docs/frames` (not committed) |
+
+`docs/demo.mp4` has no script that writes it end to end: the footage is frames drawn by
+`scripts/render_run.py`, which needs no display, joined with ffmpeg, with the opening and closing
+cards assembled separately.
 
 **The interactive page.** `gui/index.html` replays one recorded episode for the three controllers side
 by side: the same vehicles on the same demand pattern, one plate each for the fixed-time plan, PPO and
