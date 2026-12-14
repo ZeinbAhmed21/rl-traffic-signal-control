@@ -1490,6 +1490,14 @@ from "skip it" without that pull. Neither reading is tested here.
   times, for the reason that neither of them acts on its neighbours, so a team reward has
   nothing to change.
 
+## The recording
+
+`docs/demo-two-agents-learned.mp4` is made by `scripts/demo_two_agents_learned.py` from one episode
+under the DQN policy in this study, and it is the reason the recording is worth making: the two
+junctions take different actions in 73 of 180 decisions (40.6%), and both skip (12 and 19 times).
+Under the PPO policies the same recording shows two junctions taking identical decisions at every
+instant, which is the finding rather than a demonstration.
+
 ## Reproduce
 
 ```bash
@@ -1678,7 +1686,7 @@ figure names the script that draws it.
 | Requirement | Where it is |
 | --- | --- |
 | A working demonstration of the system | `gui/index.html` (an interactive replay of a recorded episode for three controllers), `scripts/reproduce.py` (the whole pipeline in one command) |
-| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`, which runs the learned skipping policy and records two junctions deciding for themselves |
+| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
 | Demonstration of the two RL techniques | `docs/demo.mp4` (fixed time, PPO and DQN on the same traffic, then an explanation of one decision) |
 | Demonstration of the evaluation and XAI components | `docs/demo-explanation.mp4` (`scripts/demo_explanation.py`), the evaluation figures, and the replay page's explanation panel |
 

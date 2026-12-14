@@ -111,6 +111,14 @@ from "skip it" without that pull. Neither reading is tested here.
   times, for the reason that neither of them acts on its neighbours, so a team reward has
   nothing to change.
 
+## The recording
+
+`docs/demo-two-agents-learned.mp4` is made by `scripts/demo_two_agents_learned.py` from one episode
+under the DQN policy in this study, and it is the reason the recording is worth making: the two
+junctions take different actions in 73 of 180 decisions (40.6%), and both skip (12 and 19 times).
+Under the PPO policies the same recording shows two junctions taking identical decisions at every
+instant, which is the finding rather than a demonstration.
+
 ## Reproduce
 
 ```bash

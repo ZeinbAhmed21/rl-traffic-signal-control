@@ -96,7 +96,7 @@ Three short recordings are in `docs/`, and the repository also holds the script 
 | `docs/demo.mp4` | 33 s | the same traffic under the fixed-time plan, PPO and DQN, then an explanation of one decision | frames drawn by `scripts/render_run.py`, joined with ffmpeg; the opening and closing cards were assembled separately, so no committed script writes this file end to end |
 | `docs/demo-two-agents.mp4` | 16 s | two junctions, J00 and J10, deciding separately under the queue-pressure rule, then an evaluation run | `scripts/demo_two_agents.py` |
 | `docs/demo-explanation.mp4` | 13 s | integrated gradients built up entry by entry for a decision the PPO policy actually took | `scripts/demo_explanation.py` |
-| `docs/demo-two-agents-learned.mp4` | 40 s | two junctions deciding separately under a learned policy, each frame drawn from the running simulation with both agents' choices on screen | `scripts/demo_two_agents_learned.py` |
+| `docs/demo-two-agents-learned.mp4` | 40 s | two junctions deciding separately under the learned DQN policy with stage skipping, each frame drawn from the running simulation with both agents' choices on screen; they take different actions in 73 of 180 decisions | `scripts/demo_two_agents_learned.py` |
 
 `scripts/capture_run.py` is the other recording tool: it captures frames of an episode from `sumo-gui`
 into `docs/frames`, which is not committed. The two `demo_*.py` scripts and `capture_run.py` need

@@ -26,6 +26,7 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+import torch
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -39,6 +40,7 @@ from render_run import lane_geometry, vehicle_points  # noqa: E402
 from rltsc.config import EnvConfig  # noqa: E402
 from rltsc.env import TrafficSignalEnv  # noqa: E402
 from rltsc.network import Network  # noqa: E402
+from rltsc.dqn import DqnController  # noqa: E402
 from rltsc.policy import PpoController  # noqa: E402
 from rltsc.signals import ACTION_NAMES, STAGE_NAMES  # noqa: E402
 
@@ -78,11 +80,14 @@ def render(checkpoint: Path, out: Path, frames: int, from_time: float, to_time: 
     margin = 60.0
     every = max(1.0, (to_time - from_time) / frames)
 
-    controller = PpoController(checkpoint)
-    state = controller.metadata
+    state = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    is_actor_critic = "policy_head.weight" in state["model"]
+    controller = PpoController(checkpoint) if is_actor_critic else DqnController(checkpoint)
+    observation_size = int(state.get("observation_size", 17))
+    action_size = int(state.get("action_size", 2))
     settings = EnvConfig().with_overrides(
-        skip_stages=bool(state.get("skip_stages", False)),
-        turn_features=bool(state.get("turn_features", False)),
+        skip_stages=bool(state.get("skip_stages", action_size >= 3)),
+        turn_features=bool(state.get("turn_features", observation_size > 17)),
         team_weight=float(state.get("team_weight", 0.0)),
         duration=to_time,
         burn_in=0.0,
@@ -138,8 +143,8 @@ def render(checkpoint: Path, out: Path, frames: int, from_time: float, to_time: 
                 for spine in axes.spines.values():
                     spine.set_visible(False)
                 axes.set_title(
-                    "Two agents, two junctions, one learned policy deciding for each\n"
-                    f"PPO trained with stage skipping ({Path(checkpoint).name})   "
+                    "Two agents, two junctions, each deciding for itself\n"
+                    f"{controller.describe()}   "
                     f"t = {env.time:.0f} s   vehicles in the network: {traci.vehicle.getIDCount()}",
                     color="#e5e7eb", fontsize=12, loc="left")
                 for row, agent in enumerate(AGENTS):

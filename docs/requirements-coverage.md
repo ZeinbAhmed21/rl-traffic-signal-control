@@ -79,7 +79,7 @@ figure names the script that draws it.
 | Requirement | Where it is |
 | --- | --- |
 | A working demonstration of the system | `gui/index.html` (an interactive replay of a recorded episode for three controllers), `scripts/reproduce.py` (the whole pipeline in one command) |
-| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`, which runs the learned skipping policy and records two junctions deciding for themselves |
+| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
 | Demonstration of the two RL techniques | `docs/demo.mp4` (fixed time, PPO and DQN on the same traffic, then an explanation of one decision) |
 | Demonstration of the evaluation and XAI components | `docs/demo-explanation.mp4` (`scripts/demo_explanation.py`), the evaluation figures, and the replay page's explanation panel |
 
