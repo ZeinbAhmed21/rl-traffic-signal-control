@@ -38,7 +38,7 @@ APPENDICES = [
     ("M", "requirements-coverage.md"),
 ]
 
-COVER = """# Reinforcement Learning project: traffic signal control with four agents
+COVER = """# Reinforcement Learning project: traffic signal control with a four-member team
 
 Final report, Phase 2 and Phase 3.
 
@@ -105,7 +105,7 @@ def main() -> int:
             )
             subprocess.run([
                 "pandoc", "-f", "markdown", "-t", "html5", "-s",
-                "--metadata", "title=Reinforcement Learning project: traffic signal control with four agents",
+                "--metadata", "title=Reinforcement Learning project: traffic signal control with a four-member team",
                 "--include-in-header", str(header), "-o", str(html),
             ], check=True, input=body.encode("utf-8"), cwd=DOCS)
             # Relative figure paths in the report are based on docs/.

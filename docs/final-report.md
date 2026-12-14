@@ -1,4 +1,4 @@
-# Reinforcement Learning project: traffic signal control with four agents
+# Reinforcement Learning project: traffic signal control with a four-member team
 
 Final report, Phase 2 and Phase 3.
 
@@ -432,8 +432,7 @@ reading the rest of the report.
 
 **Submission items to confirm.**
 
-1. The Phase 1 proposal lists four students. The course brief requires six, so the team roster
-   needs to be confirmed with the instructor before submission.
+1. The team has four members.
 2. The brief requires one shared Google Drive link with separate Phase 1, Phase 2 and Phase 3
    folders. The Phase 2 folder should hold the implementation report, source, results and demo.
    The Phase 3 folder should hold the final implementation, final report and remaining deliverables.
@@ -1733,6 +1732,6 @@ Every figure is drawn by a script in `scripts/`.
 
 ## 5. What is not in this repository
 
-The six-member team roster, the contributions table and the single Google Drive link with
+The team has four members. The contributions table and the single Google Drive link with
 the three phase folders are team administration, not code: they are assembled by the team
 outside this repository.
