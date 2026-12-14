@@ -49,6 +49,10 @@ def build(controller: str):
         from rltsc.controllers import QueuePressureController
 
         return QueuePressureController(margin=PRESSURE_MARGIN)
+    if controller == "skip-empty":
+        from rltsc.controllers import SkipWhenEmptyController
+
+        return SkipWhenEmptyController()
     if controller in ("ppo", "ppo-ablation", "ppo-varying", "ppo-skip", "ppo-skip-mixed",
                       "ppo-skip-mixed-team"):
         from rltsc.policy import PpoController
