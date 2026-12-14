@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Run the project end to end from one command.
 
-    python scripts/reproduce.py --quick      # checks, one comparison, the explanations: a few minutes
-    python scripts/reproduce.py              # everything, including training: about half an hour
+    python scripts/reproduce.py --quick --skip-network   # checks, comparison, explanations, ablation, report
+    python scripts/reproduce.py                          # the same, plus networks, training, coupled study, trace
 
 Each stage prints what it is doing and stops on the first failure, so a reader can see exactly
-which part of the project a problem belongs to. Nothing here needs a network connection beyond the
-initial pip install.
+which part of the project a problem belongs to. How long a run takes depends on the machine and on
+the number of seeds, so the script prints each stage as it starts rather than promising a duration.
+Nothing here needs a network connection beyond the initial pip install.
 """
 
 from __future__ import annotations

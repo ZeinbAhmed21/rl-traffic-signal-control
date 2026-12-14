@@ -114,8 +114,8 @@ python -c "from rltsc.env import find_sumo_binary; print(find_sumo_binary())"
 ## Run the whole project in one command
 
 ```bash
-python scripts/reproduce.py --quick --skip-network  # checks, five-seed comparison, PPO and DQN explanations
-python scripts/reproduce.py                         # also rebuilds networks, retrains and runs the coupled study
+python scripts/reproduce.py --quick --skip-network  # checks, five-seed comparison, both explanations, the ablation, the report
+python scripts/reproduce.py                         # also rebuilds the networks, retrains, and runs the coupled study and the decision trace
 ```
 
 Both modes rebuild `docs/final-report.md`. PDF regeneration also requires Pandoc and wkhtmltopdf
