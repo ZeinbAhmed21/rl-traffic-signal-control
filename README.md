@@ -201,12 +201,23 @@ are settings in `EnvConfig`, so the weights can be tuned without touching code.
 
 ### Demand profiles
 
+`rltsc/config.py` defines seven profiles. Six run on the committed 2 x 2 grid; the seventh,
+`coupled`, belongs to the 150 m network of the coupled study ([section 13 of the report](docs/coupled-network.md)).
+
 | Profile | Offered flow | Description |
 | --- | --- | --- |
 | `low` | 480 veh/h | light traffic |
 | `moderate` | 1200 veh/h | busy but free flowing |
 | `heavy` | 2400 veh/h | near saturation |
 | `asymmetric` | 2000 veh/h | 1600 of them on the east-west corridor |
+| `surge` | 800 veh/h, 2400 for 320 s, then 800 | a rush hour on the east-west corridor in the middle of the episode |
+| `flip` | 2120 veh/h | the heavy direction flips from east-west to north-south at 450 s |
+| `coupled` | 1900 veh/h, uneven per entry | the 150 m network, most traffic continuing straight |
+
+The first four hold their flow for the whole episode, and they are the ones the comparisons in this
+README use. `surge` and `flip` change inside the episode, which is what gives a policy something to
+respond to; their flow comes from a schedule rather than one rate per axis, so the figure above is
+the total offered at each stage of the episode.
 
 Demand is generated once per episode from the seed, as a route file that the
 simulator reads before it starts. The same profile and seed therefore give the

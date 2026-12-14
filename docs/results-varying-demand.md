@@ -6,7 +6,7 @@ that responds to low, medium, heavy and uneven demand, so two profiles now chang
 
 | Profile | What happens |
 | --- | --- |
-| surge | 400 veh/h per entry on the east-west corridor for 300 s in the middle of the episode, 100 veh/h before and after |
+| surge | 100 veh/h per entry throughout, with the four east-west entries raised to 500 veh/h from 300 s to 620 s |
 | flip | 450 veh/h on the east-west corridor and 80 on the north-south for the first 450 s, then the two swap |
 
 Same grid, same agents, same rules, minimum green 18 s, switching cost 0.3. PPO was retrained from

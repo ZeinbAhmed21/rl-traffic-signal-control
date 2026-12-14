@@ -86,8 +86,9 @@ divided by 60 s, the queue term the mean halting vehicles per approach lane divi
 and the switch cost a constant charged for switching stage in that interval (zero in the first
 experiments, 0.3 and 1.5 in the second attempt).
 
-**Demand.** Four profiles, generated from the seed before the simulation starts, so every controller
-sees identical traffic for a given seed:
+**Demand.** Seven profiles are defined in `rltsc/config.py`; six run on this grid and `coupled`
+belongs to the 150 m network of section 13. Demand is generated from the seed before the simulation
+starts, so every controller sees identical traffic for a given seed:
 
 | Profile | Offered flow |
 | --- | --- |
@@ -95,6 +96,9 @@ sees identical traffic for a given seed:
 | moderate | 1200 veh/h |
 | heavy | 2400 veh/h |
 | asymmetric | 2000 veh/h, 1600 of them on the east-west corridor |
+| surge | 800 veh/h, 2400 for 320 s in the middle, then 800 |
+| flip | 2120 veh/h, the heavy direction swapping at 450 s |
+| coupled | 1900 veh/h, uneven per entry (150 m network) |
 
 **Measurements.** Mean waiting time and mean travel time from the simulator's per-vehicle trip
 records, mean queue length from sampling the signalised approach lanes every decision interval, and
@@ -214,9 +218,9 @@ altogether.
 
 **Third attempt: demand that changes within the episode.** Every experiment above held demand
 constant, so there was nothing for a policy to respond to. Two profiles now change inside the
-episode: `surge`, with 400 veh/h per entry on the east-west corridor for 300 s in the middle, and
-`flip`, where the heavy direction swaps at the halfway point. PPO retrained on both, five seeds, same
-rules:
+episode: `surge`, where the east-west entries carry 500 veh/h each against 100 on the north-south
+entries from 300 s to 620 s, and `flip`, where the heavy direction swaps at 450 s. PPO retrained on
+both, five seeds, same rules:
 
 | Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
 | --- | --- | --- | --- | --- |
@@ -1017,7 +1021,7 @@ that responds to low, medium, heavy and uneven demand, so two profiles now chang
 
 | Profile | What happens |
 | --- | --- |
-| surge | 400 veh/h per entry on the east-west corridor for 300 s in the middle of the episode, 100 veh/h before and after |
+| surge | 100 veh/h per entry throughout, with the four east-west entries raised to 500 veh/h from 300 s to 620 s |
 | flip | 450 veh/h on the east-west corridor and 80 on the north-south for the first 450 s, then the two swap |
 
 Same grid, same agents, same rules, minimum green 18 s, switching cost 0.3. PPO was retrained from
