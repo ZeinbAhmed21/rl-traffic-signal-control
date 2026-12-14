@@ -110,7 +110,7 @@ last 600 s, so the numbers describe steady traffic rather than an empty grid.
 | Controller | Description |
 | --- | --- |
 | fixed-time | every stage gets the same green time (25 s), a 112 s cycle |
-| fixed-short | the shortest legal cycle: switch at the earliest legal moment, 18 s green, 84 s cycle |
+| fixed-short | a fixed plan with a shorter green than the 25 s plan: 18 s in the second attempt (84 s cycle, the shortest the 18 s minimum green allows) and 12 s in the coupled study (60 s cycle) |
 | minimum-cycle | the same thing as a three-line reference controller, used to identify degenerate policies |
 | PPO | one shared actor-critic network, clipped objective, generalised advantage estimation, masked actions |
 | DQN | one shared Q-network, replay buffer, target network, epsilon-greedy, masked behaviour and targets |
@@ -335,7 +335,7 @@ python gui/build_page.py && python -m http.server 8000 --directory gui   # the r
 | `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
 | `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, the recording tools |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
-| `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
+| `docs/` | this report, the ten appendix pages, the figures and the recordings |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
@@ -391,7 +391,7 @@ reading the rest of the report.
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
-| Written report and five supporting pages | built |
+| Written report and ten appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
