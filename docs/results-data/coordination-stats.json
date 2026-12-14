@@ -1,0 +1,222 @@
+{
+ "baseline": "ppo-skip-mixed",
+ "compare": "ppo-skip-mixed-team",
+ "profiles": {
+  "low": {
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 45.1650199242505,
+     "baseline_sd": 3.762205892542575,
+     "compare_mean": 45.1650199242505,
+     "compare_sd": 3.762205892542575,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.17232696280991736,
+     "baseline_sd": 0.0158206747373882,
+     "compare_mean": 0.17232696280991736,
+     "compare_sd": 0.0158206747373882,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 474.75,
+     "baseline_sd": 27.106931111538877,
+     "compare_mean": 474.75,
+     "compare_sd": 27.106931111538877,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 144.6767325273721,
+     "baseline_sd": 5.658244327221276,
+     "compare_mean": 144.6767325273721,
+     "compare_sd": 5.658244327221276,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "moderate": {
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 46.77180684767217,
+     "baseline_sd": 2.1790893373360487,
+     "compare_mean": 46.77180684767217,
+     "compare_sd": 2.1790893373360487,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.4423101756198347,
+     "baseline_sd": 0.04881363053807413,
+     "compare_mean": 0.4423101756198347,
+     "compare_sd": 0.04881363053807413,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 1122.75,
+     "baseline_sd": 64.417721607822,
+     "compare_mean": 1122.75,
+     "compare_sd": 64.417721607822,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 149.65862541794513,
+     "baseline_sd": 3.0666905125237753,
+     "compare_mean": 149.65862541794513,
+     "compare_sd": 3.0666905125237753,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "heavy": {
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 66.5922202041232,
+     "baseline_sd": 7.5081688656730625,
+     "compare_mean": 66.5922202041232,
+     "compare_sd": 7.5081688656730625,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 1.375807076446281,
+     "baseline_sd": 0.14778875818954504,
+     "compare_mean": 1.375807076446281,
+     "compare_sd": 0.14778875818954504,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 2254.5,
+     "baseline_sd": 81.49846624323675,
+     "compare_mean": 2254.5,
+     "compare_sd": 81.49846624323675,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 175.55947357768767,
+     "baseline_sd": 10.07560108883608,
+     "compare_mean": 175.55947357768767,
+     "compare_sd": 10.07560108883608,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "asymmetric": {
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 57.67300264231042,
+     "baseline_sd": 4.330787897310636,
+     "compare_mean": 57.67300264231042,
+     "compare_sd": 4.330787897310636,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.9637461260330579,
+     "baseline_sd": 0.12146990574799392,
+     "compare_mean": 0.9637461260330579,
+     "compare_sd": 0.12146990574799392,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 1939.5,
+     "baseline_sd": 122.07140767365867,
+     "compare_mean": 1939.5,
+     "compare_sd": 122.07140767365867,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 163.52473956797323,
+     "baseline_sd": 5.694069134589355,
+     "compare_mean": 163.52473956797323,
+     "compare_sd": 5.694069134589355,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  }
+ }
+}

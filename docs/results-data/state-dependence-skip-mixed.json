@@ -1,0 +1,64 @@
+{
+ "checkpoint": "/tmp/rlts/checkpoints/ppo-skip-mixed.pt",
+ "settings": {
+  "skip_stages": true,
+  "turn_features": true,
+  "team_weight": 0.0,
+  "observation_size": 21,
+  "action_size": 3
+ },
+ "profiles": [
+  "moderate",
+  "heavy",
+  "asymmetric"
+ ],
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "decisions": 6480,
+ "action_counts": {
+  "keep current green": 4320,
+  "switch to the next green stage": 2160,
+  "skip the next green stage": 0
+ },
+ "action_share": {
+  "keep current green": 0.6666666666666666,
+  "switch to the next green stage": 0.3333333333333333,
+  "skip the next green stage": 0.0
+ },
+ "skip_decisions_by_demand": {
+  "no_left_turn_waiting": 0,
+  "left_turn_waiting": 0
+ },
+ "decisions_with_a_skippable_stage": 1692,
+ "counterfactual": {
+  "changed_any": 0.0,
+  "changed_to_zero": 0.0,
+  "changed_to_high": 0.0
+ },
+ "per_profile": {
+  "moderate": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1440,
+    "1": 720
+   }
+  },
+  "heavy": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1440,
+    "1": 720
+   }
+  },
+  "asymmetric": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1440,
+    "1": 720
+   }
+  }
+ }
+}

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import random
 
-from .signals import KEEP, SWITCH
+from .signals import KEEP, SKIP, STAGE_COUNT, SWITCH
 
 
 class FixedTimeController:
@@ -120,6 +120,43 @@ class RandomController:
         return f"random switching with probability {self.switch_probability:g}"
 
 
+class SkipWhenEmptyController:
+    """The minimum cycle, minus the protected movements that have nobody waiting.
+
+    It asks to switch every time, except when the stage it would move into is a
+    protected left turn with no left-turning vehicle queued on either of its
+    approaches: then it skips that stage. This is the hand-written version of the
+    judgement the skipping action space exists to make possible, and the reference a
+    learned policy has to be compared with.
+
+    Left-turn demand comes from the four `left_queue_*` observation entries. Stages 1
+    and 3 are the protected left turns on the north-south and east-west axes.
+    """
+
+    name = "skip-empty"
+
+    def __init__(self, margin: float = 0.0):
+        self.margin = margin
+
+    def act(self, observations, env) -> dict[str, int]:
+        actions = {}
+        for agent in env.agents:
+            observation = observations[agent]
+            stage = observation[8:12].index(1.0) if 1.0 in observation[8:12] else 0
+            target = (stage + 1) % STAGE_COUNT
+            if target in (1, 3) and len(observation) >= 21:
+                left = observation[-4:]
+                demand = max(left[0], left[2]) if target == 1 else max(left[1], left[3])
+                actions[agent] = SKIP if demand <= self.margin else SWITCH
+            else:
+                actions[agent] = SWITCH
+        return actions
+
+    def describe(self) -> str:
+        return ("minimum cycle that skips a protected left turn when no left-turning "
+                "vehicle is queued")
+
+
 def make_controller(name: str, seed: int = 0):
     if name in ("fixed", "fixed-time", "baseline"):
         return FixedTimeController()
@@ -127,6 +164,8 @@ def make_controller(name: str, seed: int = 0):
         return QueuePressureController()
     if name in ("min-cycle", "mincycle"):
         return MinimumCycleController()
+    if name in ("skip-empty", "skipempty", "skip"):
+        return SkipWhenEmptyController()
     if name == "random":
         return RandomController(seed=seed)
     raise ValueError(f"unknown controller {name!r}, choose from fixed or random")

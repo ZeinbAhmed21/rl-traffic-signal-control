@@ -33,6 +33,9 @@ APPENDICES = [
     ("H", "explainability.md"),
     ("I", "explainability-dqn.md"),
     ("J", "what-the-policy-learned.md"),
+    ("K", "results-skip.md"),
+    ("L", "results-coordination.md"),
+    ("M", "requirements-coverage.md"),
 ]
 
 COVER = """# Reinforcement Learning project: traffic signal control with four agents

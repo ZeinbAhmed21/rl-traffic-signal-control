@@ -159,6 +159,12 @@ def parse_args(argv=None):
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
     parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost)
+    parser.add_argument("--skip-stages", action="store_true",
+                        help="offer the third action: skip the next green stage")
+    parser.add_argument("--turn-features", action="store_true",
+                        help="add the four left-turn queues to the observation")
+    parser.add_argument("--team-weight", type=float, default=EnvConfig.team_weight,
+                        help="share of the network's mean reward in every junction's reward")
     parser.add_argument("--checkpoint", default="checkpoints/dqn-moderate.pt")
     parser.add_argument("--log", default="runs/dqn-training.csv")
     parser.add_argument("--save-every", type=int, default=50)
@@ -172,7 +178,10 @@ def main(argv=None) -> int:
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     config = EnvConfig().with_overrides(duration=args.duration, burn_in=0.0, profile=args.profile,
-                                        min_green=args.min_green, switch_cost=args.switch_cost)
+                                        min_green=args.min_green, switch_cost=args.switch_cost,
+                                        skip_stages=args.skip_stages,
+                                        turn_features=args.turn_features,
+                                        team_weight=args.team_weight)
     checkpoint = Path(args.checkpoint)
     log_path = Path(args.log)
     log_path.parent.mkdir(parents=True, exist_ok=True)

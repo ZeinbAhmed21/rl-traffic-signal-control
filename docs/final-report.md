@@ -232,6 +232,36 @@ The learned policy is the fixed-short plan again, to the last decimal, with a co
 probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
 margins, is 40 to 72 s per vehicle worse.
 
+**Fourth attempt: an action space in which judgement pays.** Every attempt above kept the
+keep-or-advance action set, in which a controller must serve each of the four stages in turn, so an
+empty protected left turn still received the minimum green and a clearance. Three additions change
+that: a third action that skips the next green stage (through the same 3 s yellow), four observation
+entries holding the vehicles waiting to turn left on each approach, and a team-reward option that
+mixes each junction's reward with the network's mean.
+
+Five seeds, waiting time in s per vehicle, mean ± standard deviation (full table and the rows behind
+it in appendix K and `docs/results-data/skip-sweep.json`):
+
+| Profile | fixed-time | minimum cycle | skip-empty rule | PPO skip | DQN skip |
+| --- | --- | --- | --- | --- | --- |
+| low | 75.74 ± 3.18 | 45.57 ± 3.87 | **25.81 ± 1.75** | 45.57 ± 3.87 | 37.75 ± 2.91 |
+| moderate | 78.53 ± 3.59 | 46.54 ± 1.72 | **32.03 ± 2.44** | 46.54 ± 1.72 | 35.15 ± 1.52 |
+| heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 43.71 ± 2.73 |
+| asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 43.35 ± 2.42 |
+
+Skipping an empty protected left turn is worth 13 to 20 s per vehicle, so the environment now contains
+a decision that depends on the state. A three-line rule reading the same observation takes it. PPO does
+not: three variants (trained on moderate demand, trained on a four-profile mix, and with the team
+reward) all never skip, and a counterfactual probe that replaces the skipped movement's demand moves
+0.0% of their decisions. DQN, on the same environment and observation, skips 7.4% of its decisions and
+moves 29.5% of them under the same probe, and beats the minimum cycle on all four profiles.
+
+The reading the evidence supports is that the failure is in the learner rather than in the
+environment: the decision exists, the information to make it is in the observation, and one of the two
+methods finds it. The team reward, measured over eight seeds against the independent baseline, changes
+nothing at all, because both policies sit on the minimum-cycle corner where a shared reward has no
+behaviour to change (appendix L).
+
 **The reading the evidence supports.** On this grid, at these demand levels, a short fixed cycle is
 close to the best available control, and it stays that way when the demand varies within the episode.
 Four learning runs with three reward settings landed on the same corner of the action space, and the
@@ -338,7 +368,8 @@ README's timing note, not estimates: 2.4 s for the checks, and 1.4 s per trainin
 | `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
 | `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, the recording tools |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
-| `docs/` | this report, the ten appendix pages, the figures and the recordings |
+| `docs/` | this report, the thirteen appendix pages, the figures and the recordings |
+| `docs/results-data/` | the raw rows behind every table: the multi-seed sweeps, the training logs, the coordination comparison and the state-dependence probes |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
@@ -394,7 +425,7 @@ reading the rest of the report.
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
-| Written report and ten appendix pages | built |
+| Written report and thirteen appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
@@ -1344,3 +1375,323 @@ shortest legal cycle and beat a badly tuned fixed plan, and their behaviour is n
 python scripts/explain.py
 python -m rltsc.run --controller min-cycle --profiles low,moderate,heavy,asymmetric --seed 42
 ```
+
+
+## Appendix K: Stage skipping: an action space where judgement is worth something
+
+The learned policies in the main study ask to switch at every legal moment, which makes them
+the shortest legal cycle ([what-the-policy-learned.md](what-the-policy-learned.md)). Raising
+the minimum green and pricing the switch did not change that
+([results-v2.md](results-v2.md)). This page is the attempt that gives a controller something to
+decide, and its result.
+
+## What changed
+
+The four-stage program serves a protected left turn at each junction: stage 1 on the
+north-south axis, stage 3 on the east-west axis. With the two-action environment a controller
+had to serve every stage in order, so a left turn with nobody waiting still received the
+minimum green and a clearance. Three additions to the environment, all off by default so every
+earlier result keeps its environment:
+
+- **a third action.** Skip the next green stage: the junction runs its 3 s yellow, then opens
+  the stage after the one it passed over. The safety rules are unchanged, and a skipped stage
+  is never green, not even for one second.
+- **four more observation entries.** The vehicles waiting to turn left on each approach, read
+  from the lane that serves that turn and counted by their routes. Without them the observation
+  cannot say whether the next stage has anyone to serve, so a skip could not be a judgement.
+- **a team-reward option.** Each junction's reward becomes `(1 - w) * its own + w * the mean of
+  all four`. Zero is the independent baseline; 0.5 is the coordination variant on the next page.
+
+The reference rule is `SkipWhenEmptyController` in `rltsc/controllers.py`: ask to switch, except
+when the next stage is a protected left turn with no left-turning vehicle queued. It is the
+hand-written version of the judgement, and the thing a learned policy has to be compared with.
+
+## Waiting time, s per vehicle, five seeds, mean ± standard deviation
+
+Source: `docs/results-data/skip-sweep.json` (140 episodes: 7 controllers x 4 profiles x 5
+seeds, seeds 1-5, 900 s episodes measured over the last 600 s).
+
+| Profile | fixed-time | minimum cycle | skip-empty rule | PPO skip | PPO skip, mixed training | PPO skip, team reward | DQN skip |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| low | 75.74 ± 3.18 | 45.57 ± 3.87 | **25.81 ± 1.75** | 45.57 ± 3.87 | 45.57 ± 3.87 | 45.57 ± 3.87 | 37.75 ± 2.91 |
+| moderate | 78.53 ± 3.59 | 46.54 ± 1.72 | **32.03 ± 2.44** | 46.54 ± 1.72 | 46.54 ± 1.72 | 46.54 ± 1.72 | 35.15 ± 1.52 |
+| heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 62.95 ± 6.03 | 62.95 ± 6.03 | 43.71 ± 2.73 |
+| asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 57.05 ± 1.37 | 57.05 ± 1.37 | 43.35 ± 2.42 |
+
+Mean queue length, vehicles per approach lane, from the same file:
+
+| Profile | fixed-time | minimum cycle | skip-empty rule | PPO skip | DQN skip |
+| --- | --- | --- | --- | --- | --- |
+| low | 0.29 ± 0.02 | 0.17 ± 0.02 | **0.10 ± 0.01** | 0.17 ± 0.02 | 0.14 ± 0.02 |
+| moderate | 0.76 ± 0.06 | 0.44 ± 0.04 | **0.30 ± 0.02** | 0.44 ± 0.04 | 0.33 ± 0.01 |
+| heavy | 1.90 ± 0.09 | 1.29 ± 0.10 | **0.90 ± 0.04** | 1.29 ± 0.10 | 0.90 ± 0.10 |
+| asymmetric | 1.43 ± 0.11 | 0.93 ± 0.07 | **0.64 ± 0.08** | 0.93 ± 0.07 | 0.69 ± 0.07 |
+
+The two trained PPO policies with a mixed training distribution and the team reward are
+identical to the `PPO skip` column on every seed, so they are not repeated.
+
+## Finding 1: the environment is no longer degenerate
+
+Skipping a protected left turn that nobody is waiting at is worth 13 to 20 seconds per vehicle
+against the shortest legal cycle, on every profile, in every seed. That is a state-dependent
+decision with a large payoff, which the main study did not contain: there, the shortest cycle
+was the best available answer and no policy could gain by looking at the traffic.
+
+## Finding 2: PPO still does not make it, by three routes
+
+The policy trained on moderate demand only, the policy trained on a mix of low, moderate,
+asymmetric and heavy demand, and the policy trained with the team reward all behave the same
+way. On 6,480 decisions: four agents over 540 decision instants, on each of moderate, heavy and asymmetric demand, three seeds
+(`docs/results-data/state-dependence-skip-mixed.json`):
+
+| | PPO skip | DQN skip |
+| --- | --- | --- |
+| share of decisions that keep the green | 66.7% | 73.6% |
+| share that advance to the next stage | 33.3% | 19.0% |
+| share that skip the next stage | **0.0%** | **7.4%** |
+| decisions changed by forcing the skipped movement's demand to zero | 0.0% | 8.0% |
+| decisions changed by forcing that demand high | 0.0% | 21.5% |
+| decisions changed by either probe | **0.0%** | **29.5%** |
+
+The probe is in `scripts/state_dependence.py`: for every decision it replaces the observation
+entries that describe the movement the next stage would serve, and asks the policy again. A
+policy that never changes its answer is not reading those entries, whatever else it is doing.
+PPO never changes its answer, on any decision, in any profile: it is the three-line
+minimum-cycle controller again, and its numbers in the table above are identical to that
+controller's to the last decimal.
+
+Training on a mix where an empty left turn actually occurs was the obvious repair, and it did
+not work. That is the interesting part: the failure is in the learner, not in the environment
+or the observation, and it is now measured rather than argued.
+
+## Finding 3: DQN does make it, and it pays
+
+The same environment, the same observation, the same reward and the same 110 training episodes,
+with a Q-network instead of an actor-critic: DQN skips 7.4% of its decisions, moves 29.5% of
+them under the counterfactual probe, and beats the minimum cycle on all four profiles by 7.8 to
+19.2 seconds per vehicle. On heavy demand it matches the hand-written rule (43.71 against
+43.73), which is what a learned policy that has understood the decision should look like.
+
+Why one method and not the other is a question for the discussion, and the evidence here
+supports two readings rather than settling it: PPO's clipped policy gradient with a shared
+policy over four near-identical junctions has a strong pull towards one action for all of them,
+and its entropy bonus is small; DQN's per-action value estimates can separate "serve this stage"
+from "skip it" without that pull. Neither reading is tested here.
+
+## What this does not show
+
+- One training seed per policy. The five evaluation seeds are paired and identical across
+  controllers, but a policy trained once could have landed where it did by luck. Two PPO
+  variants landing in the same place is evidence against luck for PPO, not for DQN.
+- The hand-written rule is still the best controller on three of four profiles. The learned
+  policy has not beaten the rule; it has joined it in using the decision at all.
+- The team-reward variant is compared with the independent baseline over eight seeds in the
+  coordination study; on the seeds measured so far the two policies produce identical waiting
+  times, for the reason that neither of them acts on its neighbours, so a team reward has
+  nothing to change.
+
+## The recording
+
+`docs/demo-two-agents-learned.mp4` is made by `scripts/demo_two_agents_learned.py` from one episode
+under the DQN policy in this study, and it is the reason the recording is worth making: the two
+junctions take different actions in 73 of 180 decisions (40.6%), and both skip (12 and 19 times).
+Under the PPO policies the same recording shows two junctions taking identical decisions at every
+instant, which is the finding rather than a demonstration.
+
+## Reproduce
+
+```bash
+python -m rltsc.train --profile moderate --profiles low,moderate,asymmetric,heavy --episodes 110 \
+    --skip-stages --turn-features --checkpoint checkpoints/ppo-skip-mixed.pt
+python -m rltsc.dqn --profile moderate --episodes 110 --skip-stages --turn-features \
+    --checkpoint checkpoints/dqn-skip.pt
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --skip-stages --turn-features \
+    --controllers fixed,min-cycle,skip-empty,ppo-skip,ppo-skip-mixed,ppo-skip-mixed-team,dqn-skip \
+    --out docs/results-data/skip-sweep.json --fresh
+python scripts/state_dependence.py --checkpoint checkpoints/ppo-skip-mixed.pt \
+    --out docs/results-data/state-dependence-skip-mixed.json
+```
+
+The training curves behind the three checkpoints are in `docs/results-data/*-training.csv`.
+
+
+## Appendix L: Coordination: a team reward against independent rewards
+
+The multi-agent requirement asks how the agents interact, cooperate, compete or decide
+independently. [The coupled-network study](coupled-network.md) answers the interaction part by
+measurement: at 150 m spacing one junction's decisions change another's state, and a rule that
+ignores this loses 89 seconds per vehicle. This page answers the cooperation part with the same
+kind of measurement: a shared reward against independent rewards, on the environment where a
+learned policy can actually take different decisions at different junctions.
+
+## The mechanism
+
+Three things make the four agents a cooperative system rather than four separate learners:
+
+| Piece | What it does |
+| --- | --- |
+| Shared parameters | One policy reads each junction's own observation, so the four agents share what they learn (`rltsc/policy.py`) |
+| Neighbour observations | Each agent's state includes the incoming and outgoing queues of its two neighbours, four of the 21 entries |
+| Team reward | Each junction's reward is `(1 - w) * its own + w * the mean of all four`, with `w` = 0.5 here, so a decision that helps a neighbour is worth something to the junction that takes it |
+
+The baseline is the same recipe with `w = 0`: identical environment, identical observation,
+identical training distribution, identical seeds, independent rewards. That is the only
+difference between the two columns below.
+
+## Result: the team reward changes nothing, and the reason is visible
+
+Waiting time in seconds per vehicle, mean ± standard deviation over eight seeds, paired by seed
+(source: `docs/results-data/coordination-8seed.json`, 64 episodes; statistics in
+`docs/results-data/coordination-stats.json`).
+
+| Profile | Independent reward (w = 0) | Team reward (w = 0.5) | Paired difference | p |
+| --- | --- | --- | --- | --- |
+| low | 45.17 ± 3.76 | 45.17 ± 3.76 | +0.000 | 1.000 |
+| moderate | 46.77 ± 2.18 | 46.77 ± 2.18 | +0.000 | 1.000 |
+| heavy | 66.59 ± 7.51 | 66.59 ± 7.51 | +0.000 | 1.000 |
+| asymmetric | 57.67 ± 4.33 | 57.67 ± 4.33 | +0.000 | 1.000 |
+
+The two policies do not differ by a small amount; they are the same controller. The test is an
+exact sign-flip permutation over the eight paired differences (`scripts/paired_stats.py`), and
+with every difference exactly zero the p-value is 1.0 by construction. Mean queue length agrees
+to the same precision (0.17, 0.44, 1.38 and 0.96 vehicles per approach lane on both sides).
+
+The reason is on [the skipping page](results-skip.md): both policies are the three-line
+minimum-cycle controller. Every decision is "switch as soon as the minimum green allows", at all
+four junctions, in every state. A shared reward can only change behaviour by changing which
+action is better in some state, and a policy that takes the same action in every state has no
+state in which to change. The neighbour entries carry no weight either, which the main study
+already measured by zeroing them: removing them moves no decision by more than 0.01
+(`scripts/ablation_check.py`).
+
+So this is a negative result, and it is a useful one: on this grid the cooperative mechanism is
+in place and measurable, and it does nothing, because the reward surface gives the agents a
+corner to sit in and they sit in it.
+
+## What would make the comparison informative
+
+- **A state-dependent policy.** DQN with the skipping action space is one: it skips 7.4% of its
+  decisions and moves 29.5% of them under a counterfactual probe (`docs/results-skip.md`).
+  Retraining it with the team reward is the obvious next experiment, and it is the one this
+  result points at.
+- **A network where one junction can hurt another.** The coupled 150 m network is where the
+  pressure rule loses 89 s per vehicle, and where a team reward would have something to trade
+  off. The team reward was not retrained on that network; that is a limitation of this page, not
+  a result.
+
+## What this does not show
+
+- One training seed per policy here (the eight seeds are evaluation seeds, paired across the two
+  policies), so the claim is that these two trained policies are identical, not that a team
+  reward can never help.
+- One weight, 0.5. A sweep of weights would be a different experiment.
+- The comparison is on the loose grid. The coupled network is the setting where coordination is
+  known to matter, and it is not covered here.
+
+## Reproduce
+
+```bash
+python -m rltsc.train --profile moderate --profiles low,moderate,asymmetric,heavy --episodes 110 \
+    --skip-stages --turn-features --team-weight 0.5 --checkpoint checkpoints/ppo-skip-mixed-team.pt
+python scripts/evaluate_all.py --seeds 1,2,3,4,5,6,7,8 --skip-stages --turn-features \
+    --controllers ppo-skip-mixed,ppo-skip-mixed-team \
+    --out docs/results-data/coordination-8seed.json --fresh
+python scripts/paired_stats.py --data docs/results-data/coordination-8seed.json \
+    --baseline ppo-skip-mixed --compare ppo-skip-mixed-team \
+    --out docs/results-data/coordination-stats.json
+```
+
+The training curves are in `docs/results-data/ppo-skip-mixed-training.csv` and
+`docs/results-data/ppo-skip-mixed-team-training.csv`.
+
+
+## Appendix M: The requirements, one by one, against the files
+
+The course document asks for a set of components in Phase 2 and Phase 3. This page takes
+each one and names the file that carries it, so a reader can open the file instead of
+taking the report's word for it. Everything below is implemented in this repository and
+was run from it; the commands are in the reproduction section of the report and in the
+README.
+
+## A. Multi-agent system
+
+| Requirement | Where it is |
+| --- | --- |
+| At least two intelligent agents interacting with the environment | Four agents, one per junction, in `rltsc/env.py`; the environment exposes `agents`, `step`, `reset` and per-agent observations, rewards and legal actions |
+| The role and responsibility of each agent | `docs/final-report.md` section 2 and 3: one agent per signalised junction, responsible for that junction's green stages only, with no authority over its neighbours |
+| State space, action space and reward function per agent | `rltsc/env.py` (`observation_layout`, `action_size`, `legal_actions`, `_reward`), `rltsc/signals.py` (the stage program and the safety limits), summarised in `docs/final-report.md` section 2 |
+| How the agents interact, cooperate, compete or decide independently | `docs/coupled-network.md` (interaction through spillback, measured), `docs/results-coordination.md` (a shared team reward against independent rewards, measured), `docs/results-skip.md` (four agents deciding differently under one learned policy) |
+
+## B. Reinforcement learning techniques
+
+| Requirement | Where it is |
+| --- | --- |
+| At least two RL techniques | PPO in `rltsc/ppo.py` with the shared actor-critic in `rltsc/policy.py`; DQN in `rltsc/dqn.py` |
+| The implementation of each technique and its role | `docs/final-report.md` section 3, `docs/results-ppo.md`, `docs/results-dqn.md` |
+| A comparison based on performance | `docs/evaluation-comparison.md` (the five-seed paired sweep), `docs/results-skip.md` (both techniques under the skipping action space) |
+
+## C. Evaluation methods
+
+| Requirement | Where it is |
+| --- | --- |
+| At least two evaluation methods | (1) the paired multi-seed comparison in `scripts/evaluate_all.py` with the statistics in `scripts/paired_stats.py`; (2) the coordination ablation in `scripts/ablation_check.py`; plus the saturation and counterfactual probes in `scripts/saturation_check.py` and `scripts/state_dependence.py` |
+| Quantitative results and the significance of each method | `docs/evaluation-comparison.md` and `docs/results-coordination.md`; the raw rows behind every table are in `docs/results-data/` |
+
+## D. Explainable AI
+
+| Requirement | Where it is |
+| --- | --- |
+| At least two XAI methods | Permutation feature importance (`scripts/explain.py`, `scripts/explain_dqn.py`) and integrated gradients on recorded decisions (`scripts/explain.py`, `scripts/decision_trace.py`) |
+| Used on actual agent decisions | Every explanation is computed from decisions the committed policies took in a real SUMO episode; `docs/decision-trace.md` prints the decision and its attribution |
+| How the explanations improve interpretability | `docs/explainability.md`, `docs/explainability-dqn.md`, and the plain-language reading in `docs/what-the-policy-learned.md` |
+
+## 1. Implementation report
+
+| Section the document asks for | Where it is |
+| --- | --- |
+| Project overview and objectives | `docs/final-report.md` section 1 |
+| System architecture | section 2, with `docs/network.png` |
+| Description of the implemented agents | section 3 |
+| Explanation of the two RL techniques | section 3 |
+| Description of the evaluation methods | sections 4 and 5 |
+| Description of the two XAI methods | section 6 |
+| Current progress and remaining work | section 10 |
+
+The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md` by
+`scripts/build_report.py`.
+
+## 2. Source code
+
+| Requirement | Where it is |
+| --- | --- |
+| Complete source code for the implemented components | `rltsc/` (environment, controllers, PPO, DQN, metrics), `scripts/` (every experiment and figure), `net/` (the network and its programs), `gui/`, `deck/` |
+| Clearly organised files and folders | README section "Repository layout" |
+| Instructions for running the project | README "Installation" and "Run the whole project in one command" |
+| Required libraries and dependencies | `requirements.txt`, pinned; `scripts/check_environment.py` verifies them |
+
+## 3. Experimental results
+
+| Requirement | Where it is |
+| --- | --- |
+| Evaluation results for the implemented techniques | `docs/results-ppo.md`, `docs/results-dqn.md`, `docs/results-v2.md`, `docs/results-varying-demand.md`, `docs/results-skip.md` |
+| Comparison tables and graphs | `docs/evaluation-comparison.md`, `docs/comparison.png`, `docs/coupled-comparison.png`, `docs/training.png`, `docs/training-dqn.png` |
+| Evidence of the agents' interaction and decision-making | `docs/coupled-network.md`, `docs/decision-trace.md`, `docs/results-coordination.md`, `docs/results-skip.md` |
+| Examples of the explanations | `docs/importance.png`, `docs/importance-dqn.png`, `docs/attribution.png`, `docs/attribution-dqn.png`, `docs/explanation-panel.png`, and the replay page's explanation panel |
+
+Every table in `docs/` names the file in `docs/results-data/` it was built from, and every
+figure names the script that draws it.
+
+## 4. Demonstration
+
+| Requirement | Where it is |
+| --- | --- |
+| A working demonstration of the system | `gui/index.html` (an interactive replay of a recorded episode for three controllers), `scripts/reproduce.py` (the whole pipeline in one command) |
+| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
+| Demonstration of the two RL techniques | `docs/demo.mp4` (fixed time, PPO and DQN on the same traffic, then an explanation of one decision) |
+| Demonstration of the evaluation and XAI components | `docs/demo-explanation.mp4` (`scripts/demo_explanation.py`), the evaluation figures, and the replay page's explanation panel |
+
+## 5. What is not in this repository
+
+The six-member team roster, the contributions table and the single Google Drive link with
+the three phase folders are team administration, not code: they are assembled by the team
+outside this repository.

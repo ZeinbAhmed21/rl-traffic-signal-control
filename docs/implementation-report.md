@@ -207,6 +207,36 @@ The learned policy is the fixed-short plan again, to the last decimal, with a co
 probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
 margins, is 40 to 72 s per vehicle worse.
 
+**Fourth attempt: an action space in which judgement pays.** Every attempt above kept the
+keep-or-advance action set, in which a controller must serve each of the four stages in turn, so an
+empty protected left turn still received the minimum green and a clearance. Three additions change
+that: a third action that skips the next green stage (through the same 3 s yellow), four observation
+entries holding the vehicles waiting to turn left on each approach, and a team-reward option that
+mixes each junction's reward with the network's mean.
+
+Five seeds, waiting time in s per vehicle, mean ± standard deviation (full table and the rows behind
+it in appendix K and `docs/results-data/skip-sweep.json`):
+
+| Profile | fixed-time | minimum cycle | skip-empty rule | PPO skip | DQN skip |
+| --- | --- | --- | --- | --- | --- |
+| low | 75.74 ± 3.18 | 45.57 ± 3.87 | **25.81 ± 1.75** | 45.57 ± 3.87 | 37.75 ± 2.91 |
+| moderate | 78.53 ± 3.59 | 46.54 ± 1.72 | **32.03 ± 2.44** | 46.54 ± 1.72 | 35.15 ± 1.52 |
+| heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 43.71 ± 2.73 |
+| asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 43.35 ± 2.42 |
+
+Skipping an empty protected left turn is worth 13 to 20 s per vehicle, so the environment now contains
+a decision that depends on the state. A three-line rule reading the same observation takes it. PPO does
+not: three variants (trained on moderate demand, trained on a four-profile mix, and with the team
+reward) all never skip, and a counterfactual probe that replaces the skipped movement's demand moves
+0.0% of their decisions. DQN, on the same environment and observation, skips 7.4% of its decisions and
+moves 29.5% of them under the same probe, and beats the minimum cycle on all four profiles.
+
+The reading the evidence supports is that the failure is in the learner rather than in the
+environment: the decision exists, the information to make it is in the observation, and one of the two
+methods finds it. The team reward, measured over eight seeds against the independent baseline, changes
+nothing at all, because both policies sit on the minimum-cycle corner where a shared reward has no
+behaviour to change (appendix L).
+
 **The reading the evidence supports.** On this grid, at these demand levels, a short fixed cycle is
 close to the best available control, and it stays that way when the demand varies within the episode.
 Four learning runs with three reward settings landed on the same corner of the action space, and the
@@ -313,7 +343,8 @@ README's timing note, not estimates: 2.4 s for the checks, and 1.4 s per trainin
 | `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
 | `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, the recording tools |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
-| `docs/` | this report, the ten appendix pages, the figures and the recordings |
+| `docs/` | this report, the thirteen appendix pages, the figures and the recordings |
+| `docs/results-data/` | the raw rows behind every table: the multi-seed sweeps, the training logs, the coordination comparison and the state-dependence probes |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
@@ -369,7 +400,7 @@ reading the rest of the report.
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
-| Written report and ten appendix pages | built |
+| Written report and thirteen appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 

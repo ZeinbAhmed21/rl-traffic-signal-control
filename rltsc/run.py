@@ -35,6 +35,12 @@ def parse_args(argv=None):
     parser.add_argument("--workdir", default=None, help="where routes, trip records and configs are written")
     parser.add_argument("--no-neighbours", action="store_true",
                         help="coordination ablation: zero the neighbouring-queue observations")
+    parser.add_argument("--skip-stages", action="store_true",
+                        help="offer the third action: skip the next green stage")
+    parser.add_argument("--turn-features", action="store_true",
+                        help="add the four left-turn queues to the observation")
+    parser.add_argument("--team-weight", type=float, default=EnvConfig.team_weight,
+                        help="share of the network's mean reward in every junction's reward")
     parser.add_argument("--gui", action="store_true", help="open sumo-gui instead of running headless")
     parser.add_argument("--json", action="store_true", help="print the results as JSON")
     return parser.parse_args(argv)
@@ -57,6 +63,9 @@ def main(argv=None) -> int:
         gui=args.gui,
         neighbour_features=not args.no_neighbours,
         switch_cost=args.switch_cost,
+        skip_stages=args.skip_stages,
+        turn_features=args.turn_features,
+        team_weight=args.team_weight,
     )
     if args.controller == "dqn":
         from .dqn import DqnController

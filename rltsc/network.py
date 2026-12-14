@@ -38,6 +38,8 @@ class Junction:
     outgoing: dict[str, str] = field(default_factory=dict)   # compass -> edge id
     neighbours: dict[str, tuple[str, str]] = field(default_factory=dict)
     # neighbours maps neighbour junction id -> (edge from neighbour, edge to neighbour)
+    # left_turns maps approach compass -> (lane that serves the left turn, edge it turns onto)
+    left_turns: dict[str, tuple[str, str]] = field(default_factory=dict)
 
     @property
     def approach_order(self) -> list[str]:
@@ -90,6 +92,7 @@ class Network:
             )
         self._attach_approaches(coordinates)
         self._attach_neighbours()
+        self._attach_left_turns(root)
 
     def _attach_approaches(self, coordinates) -> None:
         for edge in self.edges.values():
@@ -121,6 +124,25 @@ class Network:
             back = f"{edge.to_node}_{edge.from_node}"
             if back in self.edges:
                 here.neighbours[there.id] = (back, edge.id)
+
+    def _attach_left_turns(self, root) -> None:
+        """Which lane serves each approach's left turn, and which edge it turns onto.
+
+        Read from the connection table, so the mapping is whatever the network actually
+        built rather than an assumption about lane numbering.
+        """
+        for connection in root.findall("connection"):
+            if connection.get("dir") != "l":
+                continue
+            junction = self.junctions.get(connection.get("tl"))
+            if junction is None:
+                continue
+            from_edge = connection.get("from")
+            for direction, edge_id in junction.incoming.items():
+                if edge_id != from_edge:
+                    continue
+                lane = f"{from_edge}_{connection.get('fromLane')}"
+                junction.left_turns[direction] = (lane, connection.get("to"))
 
     # ------------------------------------------------------------------ queries
     @property
@@ -174,6 +196,7 @@ class Network:
         for edge_id in self.junctions[junction_id].approach_edges:
             lanes.extend(self.edges[edge_id].lane_ids)
         return lanes
+
 
     def signal_lanes(self) -> list[str]:
         lanes = []

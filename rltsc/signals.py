@@ -36,7 +36,21 @@ PROGRAM_ID = "adaptive"
 
 KEEP = 0
 SWITCH = 1
-ACTION_NAMES = ("keep current green", "switch to the next green stage")
+SKIP = 2
+ACTION_NAMES = (
+    "keep current green",
+    "switch to the next green stage",
+    "skip the next green stage",
+)
+# A skip passes over the next stage entirely: the junction still runs a yellow
+# clearance, then opens the stage after the one it would have served. On this
+# program that is what lets a controller leave an empty protected movement
+# unserved instead of giving it the minimum green.
+
+
+def skip_target(stage: int) -> int:
+    """The stage a skip from `stage` opens."""
+    return (stage + 2) % STAGE_COUNT
 
 
 def stage_of_phase(phase_index: int) -> int | None:
@@ -62,18 +76,28 @@ class SafetyLimits:
     max_green: float = 60.0
     yellow_time: float = 3.0
 
-    def legal_actions(self, green_elapsed: float) -> tuple[int, ...]:
-        """Keep is always legal; switching only once the minimum green has passed."""
+    def legal_actions(self, green_elapsed: float, skip_available: bool = False) -> tuple[int, ...]:
+        """Keep is always legal; switching only once the minimum green has passed.
+
+        Skipping is legal exactly when switching is: it is a switch with a different
+        target stage, and it passes through the same yellow clearance.
+        """
         if green_elapsed >= self.min_green:
-            return (KEEP, SWITCH)
+            return (KEEP, SWITCH, SKIP) if skip_available else (KEEP, SWITCH)
         return (KEEP,)
 
-    def apply(self, action: int, green_elapsed: float) -> int:
+    def apply(self, action: int, green_elapsed: float, skip_available: bool = False) -> int:
         """Clamp a requested action to the safety rules."""
-        if action not in (KEEP, SWITCH):
+        if action not in (KEEP, SWITCH, SKIP):
             raise ValueError(f"unknown action {action!r}")
-        if action == SWITCH and green_elapsed < self.min_green:
+        if action != KEEP and not skip_available:
+            # a policy trained with skipping driving an environment without it: fall
+            # back to the advance it would have made, rather than an illegal request
+            action = SWITCH
+        if action != KEEP and green_elapsed < self.min_green:
             return KEEP
         if green_elapsed >= self.max_green:
+            # the maximum green forces a switch; a skip would be legal too, but the
+            # stage that is over-running is the one being left, so advance
             return SWITCH
         return action

@@ -1,0 +1,67 @@
+{
+ "checkpoint": "/tmp/rlts/checkpoints/dqn-skip.pt",
+ "settings": {
+  "skip_stages": true,
+  "turn_features": true,
+  "team_weight": 0.0,
+  "observation_size": 21,
+  "action_size": 3
+ },
+ "profiles": [
+  "moderate",
+  "heavy",
+  "asymmetric"
+ ],
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "decisions": 6480,
+ "action_counts": {
+  "keep current green": 4772,
+  "switch to the next green stage": 1229,
+  "skip the next green stage": 479
+ },
+ "action_share": {
+  "keep current green": 0.7364197530864197,
+  "switch to the next green stage": 0.1896604938271605,
+  "skip the next green stage": 0.07391975308641975
+ },
+ "skip_decisions_by_demand": {
+  "no_left_turn_waiting": 276,
+  "left_turn_waiting": 86
+ },
+ "decisions_with_a_skippable_stage": 2189,
+ "counterfactual": {
+  "changed_any": 0.2945987654320988,
+  "changed_to_zero": 0.08009259259259259,
+  "changed_to_high": 0.21450617283950618
+ },
+ "per_profile": {
+  "moderate": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1634,
+    "2": 172,
+    "1": 354
+   }
+  },
+  "heavy": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1534,
+    "2": 165,
+    "1": 461
+   }
+  },
+  "asymmetric": {
+   "decisions": 2160,
+   "actions": {
+    "0": 1604,
+    "2": 142,
+    "1": 414
+   }
+  }
+ }
+}
