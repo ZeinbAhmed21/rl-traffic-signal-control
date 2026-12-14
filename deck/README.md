@@ -7,7 +7,7 @@ sentence in the report; `source-notes.txt` gives the file each one comes from.
 
 | File | What it is |
 | --- | --- |
-| `build_deck.py` | the deck, as a script: python-pptx, no hand-placed XML, deterministic output |
+| `build_deck.py` | the deck, as a script: python-pptx, no hand-placed XML. It produces the same 14 slides every run; the file is not byte-identical because the embedded chart data is regenerated |
 | `slides.pptx` | the built deck, editable |
 | `slides.pdf` | the same deck exported for handing in |
 | `assets/page.png` | headless-Chrome screenshot of `gui/index.html?frame=40`, 1600x1000 |
