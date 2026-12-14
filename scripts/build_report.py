@@ -102,7 +102,7 @@ def main() -> int:
             )
             subprocess.run([
                 "pandoc", "-f", "markdown", "-t", "html5", "-s",
-                "--metadata", "title=Traffic signal control with four agents: final report",
+                "--metadata", "title=Reinforcement Learning project: traffic signal control with four agents",
                 "--include-in-header", str(header), "-o", str(html),
             ], check=True, input=body.encode("utf-8"), cwd=DOCS)
             # Relative figure paths in the report are based on docs/.
