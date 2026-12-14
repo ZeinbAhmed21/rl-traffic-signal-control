@@ -313,11 +313,11 @@ PPO, seed 42:
 | heavy | 95.5 | **57.0** (-40%) | 1.98 | **1.15** | 2310 | **2352** | 206.2 | **164.1** |
 | asymmetric | 81.5 | **53.9** (-34%) | 1.32 | **0.89** | 1860 | **1800** | 188.2 | **159.2** |
 
-Waiting time falls by 38% on average across the four profiles and both seeds
-tested (42 and 43), queue length and travel time fall with it, and throughput stays level: within a
+Waiting time falls in every profile on all three seeds, by 25% to 46% and 37% on average across the
+twelve runs, queue length and travel time fall with it, and throughput stays level: within a
 few percent either way, slightly lower at low demand because a shorter wait leaves a few more
 vehicles still driving when the episode ends. The
-second seed, the training curve and the reproduction commands are in
+other two seeds, the training curve and the reproduction commands are in
 [docs/results-ppo.md](docs/results-ppo.md).
 
 ```bash
