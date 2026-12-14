@@ -367,7 +367,7 @@ reading the rest of the report.
 | Environment: per-junction observation, two actions, safety limits | built, `scripts/check_environment.py` passes |
 | Six demand profiles, two of them changing inside the episode (`surge`, `flip`) | built |
 | Controllers: fixed-time, fixed-short, minimum-cycle, queue-pressure, random, PPO, DQN | built |
-| Training: PPO and DQN, five PPO checkpoints, one DQN checkpoint | built, checkpoints in the repository |
+| Training: PPO and DQN, ten PPO checkpoints and one DQN checkpoint | built, `checkpoints/`: the moderate and varying-demand policies, the two second-attempt policies, the no-neighbours ablation policy, the coupled shared policy and four per-junction coupled policies |
 | Evaluation method 1: paired multi-seed comparison | built, `evaluate_all.py`, five seeds |
 | Evaluation method 2: coordination ablation | built, `ablation_check.py` |
 | Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
