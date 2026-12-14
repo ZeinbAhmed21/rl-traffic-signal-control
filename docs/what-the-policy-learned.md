@@ -20,7 +20,8 @@ stage and a 52 s cycle.
 
 If that reading is right, a hand-written controller with no learning at all, which simply asks to
 switch every time, must reproduce the learned policy exactly. `MinimumCycleController` in
-`rltsc/controllers.py` is three lines. Waiting time in seconds per vehicle:
+`rltsc/controllers.py` is three lines. Waiting time in seconds per vehicle (rows: `docs/results-data/seed42-44.json`,
+which also holds seed 44, where the two are identical as well):
 
 | Seed | Profile | PPO policy | Hand-written minimum cycle | |
 | --- | --- | --- | --- | --- |

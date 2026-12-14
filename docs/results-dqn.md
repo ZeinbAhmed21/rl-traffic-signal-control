@@ -5,7 +5,8 @@ on the loose grid. See [the coupled-network analysis](coupled-network.md) for th
 
 Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so
 the three controllers see identical traffic. Waiting time in seconds per vehicle, 900 s simulated
-and measured over the last 600 s.
+and measured over the last 600 s. Source for every seed below:
+`docs/results-data/seed42-44.json`, the same file as the PPO page.
 
 ## Waiting time
 

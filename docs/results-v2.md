@@ -16,6 +16,10 @@ PPO was retrained from scratch for 110 episodes on the moderate profile for each
 
 ## Waiting time, s per vehicle, seed 42
 
+These four columns are single-seed output of `python -m rltsc.run` (see Reproduce) and of the saturation
+check. They are not committed as rows in `docs/results-data/`: `evaluate_all.py` has no entry for the two
+second-attempt checkpoints, so this table has no data file behind it.
+
 | Profile | fixed-long | fixed-short | PPO cost 0.3 | PPO cost 1.5 |
 | --- | --- | --- | --- | --- |
 | low | 82.49 | 67.53 | 67.53 | 67.53 |

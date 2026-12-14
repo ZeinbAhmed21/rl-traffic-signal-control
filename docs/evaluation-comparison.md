@@ -5,6 +5,10 @@ controllers. Every controller gets the same vehicles for a given seed, so the se
 900 s simulated, measured over the last 600 s. Values are mean and standard deviation over the
 5 seeds.
 
+Source: `docs/results-data/multiseed.json` (60 episodes: 3 controllers x 4 profiles x 5 seeds, written by
+`python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers fixed,ppo,dqn --out docs/results-data/multiseed.json`).
+Every table in method 1, including the paired differences below, is computed from those rows.
+
 ## Mean waiting time [s per vehicle]
 
 | Profile | fixed-time | PPO | DQN |
@@ -71,7 +75,9 @@ the budget was enough to make the two algorithms look equal.
 
 The same PPO algorithm and training recipe, but with the four neighbouring-queue entries of the
 observation zeroed, so each junction sees only its own approaches. 95 training episodes against 110
-for the full policy, evaluated on the same five seeds and the same demand as everything above.
+for the full policy, evaluated on the same five seeds and the same demand as everything above. The 20 episodes are in
+`docs/results-data/ablation.json`; its waiting times equal the PPO rows of `docs/results-data/multiseed.json` exactly.
+The three checks in the table below are printed by `scripts/ablation_check.py`, which writes no data file.
 
 ## Result
 
@@ -107,6 +113,6 @@ Reproduce:
 
 ```bash
 python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out runs/ablation.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out docs/results-data/ablation.json
 python scripts/ablation_check.py
 ```
