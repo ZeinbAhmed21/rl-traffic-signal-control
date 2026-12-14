@@ -133,8 +133,11 @@ python scripts/reproduce.py --quick --skip-network  # checks, five-seed comparis
 python scripts/reproduce.py                         # also rebuilds the networks, retrains, and runs the coupled study and the decision trace
 ```
 
-Both modes rebuild `docs/final-report.md`. PDF regeneration also requires Pandoc and wkhtmltopdf
-on PATH. A PDF report is included in `docs/`. The full run updates the PPO and DQN checkpoints.
+Both modes rebuild `docs/final-report.md` and then `docs/final-report.pdf`. The PDF step needs Pandoc
+and wkhtmltopdf on PATH; without them the script writes the markdown and says the PDF was skipped. The
+committed `docs/final-report.pdf` is the output of that step, so rebuilding it from a clone gives the
+same document again, with whatever fonts the machine provides. The full run updates the PPO and DQN
+checkpoints.
 
 Two notes. `--skip-network` keeps the committed network files untouched: rebuilding them rewrites
 the generation timestamp and the absolute paths inside the XML, so the content is identical but the
