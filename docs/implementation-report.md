@@ -108,8 +108,9 @@ Waiting time in seconds per vehicle, mean and standard deviation:
 | heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
 | asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
 
-Both learned controllers beat the fixed plan everywhere, by 30 to 50 s per vehicle, far more than the
-seed spread. At a matched training budget (110 episodes each) DQN waits less than PPO on all four
+Both learned controllers beat the fixed plan everywhere, by 29 to 37 s per vehicle on these means (22
+to 45 s across the twenty individual seed runs), far more than the seed spread. At a matched training
+budget (110 episodes each) DQN waits less than PPO on all four
 profiles: 6.9 s per vehicle on low, 5.1 s on moderate and 6.9 s on asymmetric, each with a paired t
 above the 5-pair critical value of 2.776, and 4.4 s on heavy demand where t = 2.07 keeps it inside the
 noise. An earlier version of this table compared a 100-episode DQN with a 110-episode PPO and read

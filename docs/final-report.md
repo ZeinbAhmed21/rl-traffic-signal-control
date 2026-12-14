@@ -133,8 +133,9 @@ Waiting time in seconds per vehicle, mean and standard deviation:
 | heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
 | asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
 
-Both learned controllers beat the fixed plan everywhere, by 30 to 50 s per vehicle, far more than the
-seed spread. At a matched training budget (110 episodes each) DQN waits less than PPO on all four
+Both learned controllers beat the fixed plan everywhere, by 29 to 37 s per vehicle on these means (22
+to 45 s across the twenty individual seed runs), far more than the seed spread. At a matched training
+budget (110 episodes each) DQN waits less than PPO on all four
 profiles: 6.9 s per vehicle on low, 5.1 s on moderate and 6.9 s on asymmetric, each with a paired t
 above the 5-pair critical value of 2.776, and 4.4 s on heavy demand where t = 2.07 keeps it inside the
 noise. An earlier version of this table compared a 100-episode DQN with a 110-episode PPO and read
@@ -733,8 +734,8 @@ Paired difference in waiting time, PPO minus DQN, one pair per seed, with the pa
 ## What this says
 
 Every learned controller beats the fixed-time plan on every profile, and the gap is far larger than the
-seed spread: the learned controllers sit 30 to 50 seconds per vehicle below the fixed plan, while their
-own standard deviation over five seeds is a few seconds.
+seed spread: the learned controllers sit 29 to 37 seconds per vehicle below the fixed plan on these
+means, while their own standard deviation over five seeds is a few seconds.
 
 At a matched budget DQN waits less than PPO on all four profiles, and the difference is larger than
 the seed noise on three of them: 6.9 s per vehicle on low, 5.1 s on moderate, 6.9 s on asymmetric,
@@ -1299,7 +1300,8 @@ three-line controller are the same controller.
 
 ## What it means
 
-The gain the learned controllers show over the fixed-time plan, 30 to 50 seconds per vehicle, comes
+The gain the learned controllers show over the fixed-time plan, 29 to 37 seconds per vehicle on the
+five-seed means, comes
 from the **cycle length**, not from adapting to traffic. The fixed plan uses a 112 s cycle, which is
 far too long for this demand; the learned policy uses the shortest cycle the rules permit, which is
 close to what a traffic engineer would pick for light demand. That is a real improvement in the
