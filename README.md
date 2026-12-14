@@ -143,6 +143,24 @@ Two notes. `--skip-network` keeps the committed network files untouched: rebuild
 the generation timestamp and the absolute paths inside the XML, so the content is identical but the
 files show as modified. The training seeds are fixed. Compare reproduced results using the same dependencies and platform.
 
+### How long the commands take
+
+Wall-clock measurements on one machine: a single container with one vCPU of an AMD EPYC 9655, 1 GB of
+memory, CPU-only PyTorch (`torch 2.14.1+cpu`, no CUDA), SUMO 1.29 headless through TraCI, and Python
+3.10.12.
+
+| Command | Time on that machine |
+| --- | --- |
+| `scripts/check_environment.py` | 2.4 s (three runs: 2.40, 2.36, 2.39 s) |
+| `gui/record_episode.py` | 8.2 s |
+| `python -m rltsc.train --profile moderate --episodes 110` | 1.4 s per episode; 161 s for 110 episodes |
+
+The training figure is the sum of two measured runs, 60 episodes in 88 s and 50 in 73 s, because a
+single command here is capped at two minutes; the per-episode cost is the part that carries over. The
+simulation is single-threaded and the networks are small, so a slower core makes all of these longer
+and a GPU does not change them. Scale from the per-episode figure rather than trusting these totals
+on another machine.
+
 ## Running an episode
 
 ```bash
@@ -321,7 +339,7 @@ other two seeds, the training curve and the reproduction commands are in
 [docs/results-ppo.md](docs/results-ppo.md).
 
 ```bash
-python -m rltsc.train --profile moderate --episodes 110      # about four minutes
+python -m rltsc.train --profile moderate --episodes 110      # 1.4 s per episode, see the timings below
 python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```
