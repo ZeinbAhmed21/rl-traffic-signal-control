@@ -45,7 +45,7 @@ Slide 8  Cycle length
 Slide 9  Divergence
   121 decision instants per episode                      docs/coupled-network.md, divergence paragraph
   DQN differs from PPO in 100% of instants, five seeds   docs/coupled-network.md, divergence paragraph
-  41.47 +- 2.27 s (DQN) against 46.54 +- 1.54 s (PPO)    docs/coupled-network.md, divergence paragraph
+  41.47 +- 2.54 s (DQN) against 46.54 +- 1.72 s (PPO)    docs/coupled-network.md, divergence paragraph
   queue-pressure rule differs in 62.5% on the loose grid docs/coupled-network.md, divergence paragraph
 
 Slide 10  Coupled network, 150 m links
