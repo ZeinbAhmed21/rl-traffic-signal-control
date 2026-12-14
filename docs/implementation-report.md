@@ -193,9 +193,9 @@ altogether.
 
 **Third attempt: demand that changes within the episode.** Every experiment above held demand
 constant, so there was nothing for a policy to respond to. Two profiles now change inside the
-episode: `surge`, with 400 veh/h per entry on the east-west corridor for 300 s in the middle, and
-`flip`, where the heavy direction swaps at the halfway point. PPO retrained on both, five seeds, same
-rules:
+episode: `surge`, where the east-west entries carry 500 veh/h each against 100 on the north-south
+entries from 300 s to 620 s, and `flip`, where the heavy direction swaps at 450 s. PPO retrained on
+both, five seeds, same rules:
 
 | Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
 | --- | --- | --- | --- | --- |
