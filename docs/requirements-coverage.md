@@ -58,7 +58,7 @@ The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md`
 | Requirement | Where it is |
 | --- | --- |
 | Complete source code for the implemented components | `rltsc/` (environment, controllers, PPO, DQN, metrics), `scripts/` (every experiment and figure), `net/` (the network and its programs), `gui/`, `deck/` |
-| Clearly organised files and folders | README section "Repository layout" |
+| Clearly organised files and folders | `docs/final-report.md` section 11, "Where everything lives" |
 | Instructions for running the project | README "Installation" and "Run the whole project in one command" |
 | Required libraries and dependencies | `requirements.txt`, pinned; `scripts/check_environment.py` verifies them |
 
