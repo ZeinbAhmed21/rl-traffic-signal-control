@@ -29,10 +29,13 @@ from .signals import (
     KEEP,
     PROGRAM_ID,
     PROGRAM_PHASE_COUNT,
+    SKIP,
     STAGE_COUNT,
     SWITCH,
     SafetyLimits,
     next_stage,
+    phase_of_stage,
+    skip_target,
     stage_of_phase,
 )
 
@@ -83,14 +86,19 @@ class TrafficSignalEnv:
             + STAGE_COUNT              # current green stage, one-hot
             + 1                        # elapsed green
             + 2 * self._neighbour_slots  # neighbouring queues, in and out
+            + (4 if self.config.turn_features else 0)  # left-turn queues per approach
         )
-        self.action_size = 2
+        self.action_size = 3 if self.config.skip_stages else 2
 
         self._traci = None
         self.time = 0.0
         self._phase: dict[str, int] = {}
         self._switched: dict[str, bool] = {}
         self._phase_start: dict[str, float] = {}
+        # stage a switch is heading for while the yellow clearance runs; None when the
+        # program's own order is already the answer
+        self._target_stage: dict[str, int | None] = {}
+        self._route_cache: dict[str, list[str]] = {}
         self.queue_samples: list[tuple[float, float]] = []
         self.episode_info: dict = {}
 
@@ -114,6 +122,9 @@ class TrafficSignalEnv:
         for slot in range(self._neighbour_slots):
             names.append(f"neighbour_{slot}_incoming_queue")
             names.append(f"neighbour_{slot}_outgoing_queue")
+        if self.config.turn_features:
+            for direction in ("north", "east", "south", "west"):
+                names.append(f"left_queue_{direction}")
         return names
 
     def green_elapsed(self, agent: str) -> float:
@@ -126,7 +137,7 @@ class TrafficSignalEnv:
         return stage_of_phase(self._phase[agent])
 
     def legal_actions(self, agent: str) -> tuple[int, ...]:
-        return self.limits.legal_actions(self.green_elapsed(agent))
+        return self.limits.legal_actions(self.green_elapsed(agent), self.config.skip_stages)
 
     # ------------------------------------------------------------------- episode
     def reset(self, seed: int | None = None, profile: str | None = None):
@@ -172,6 +183,8 @@ class TrafficSignalEnv:
             traci.trafficlight.setPhase(agent, GREEN_PHASE_INDEX[0])
             self._phase[agent] = GREEN_PHASE_INDEX[0]
             self._phase_start[agent] = self.time
+            self._target_stage[agent] = None
+        self._route_cache = {}
 
         self.queue_samples = []
         self.episode_info = {
@@ -205,6 +218,16 @@ class TrafficSignalEnv:
         stats = self._lane_stats()
         observations = self._observations(stats)
         rewards = {agent: self._reward(agent, stats) for agent in self.agents}
+        if cfg.team_weight > 0.0:
+            # cooperative variant: every junction is paid partly for the network's own
+            # average, so a decision that helps a neighbour is worth something to the
+            # junction that takes it
+            shared = sum(rewards.values()) / len(rewards)
+            weight = min(1.0, max(0.0, cfg.team_weight))
+            rewards = {
+                agent: (1.0 - weight) * value + weight * shared
+                for agent, value in rewards.items()
+            }
         self.queue_samples.append(
             (self.time, sum(stats[lane][0] for lane in self._signal_lanes) / len(self._signal_lanes))
         )
@@ -276,18 +299,34 @@ class TrafficSignalEnv:
         if stage_of_phase(self._phase[agent]) is None:
             return  # mid clearance, the program finishes it by itself
         elapsed = self.green_elapsed(agent)
-        action = self.limits.apply(action, elapsed)
+        action = self.limits.apply(action, elapsed, self.config.skip_stages)
         phase = self._phase[agent]
         if action == KEEP:
             return  # the green simply continues
         self._switched[agent] = True
-        # select this stage's clearance phase: the program then moves on to the
-        # next green stage by itself once the yellow has run its fixed time
+        stage = stage_of_phase(phase)
+        # select this stage's clearance phase: the program then moves on by itself once
+        # the yellow has run its fixed time, and _advance redirects it when the request
+        # was a skip
+        self._target_stage[agent] = skip_target(stage) if action == SKIP else None
         self.traci.trafficlight.setPhase(agent, phase + 1)
 
     def _advance(self, seconds: float) -> None:
         steps = int(round(seconds))
         for _ in range(steps):
+            # a pending skip is applied at the last second of the clearance, so the target
+            # stage opens exactly when the yellow would have ended and the stage that is
+            # being skipped is never green
+            for agent in self.agents:
+                target = self._target_stage.get(agent)
+                if target is None:
+                    continue
+                if stage_of_phase(self._phase[agent]) is not None:
+                    continue
+                if self.time - self._phase_start[agent] < self.limits.yellow_time - 1e-9:
+                    continue
+                self.traci.trafficlight.setPhase(agent, phase_of_stage(target))
+                self._target_stage[agent] = None
             self.traci.simulationStep()
             self.time = self.traci.simulation.getTime()
             for agent in self.agents:
@@ -339,7 +378,38 @@ class TrafficSignalEnv:
             min(queue / cfg.queue_norm, 3.0) for queue in queues
         ] + [
             min(wait / cfg.wait_norm, 3.0) for wait in waits
-        ] + one_hot + [min(elapsed, 1.0)] + neighbour_features
+        ] + one_hot + [min(elapsed, 1.0)] + neighbour_features + (
+            self._left_turn_queues(junction) if cfg.turn_features else []
+        )
+
+    def _left_turn_queues(self, junction) -> list[float]:
+        """Vehicles waiting to turn left, per approach, normalised like the other queues.
+
+        Read from the lane that serves the left turn, counting only the vehicles whose
+        route actually turns there, so the entry says what the protected left-turn stage
+        would serve if it were given a green.
+        """
+        traci = self.traci
+        norm = self.config.queue_norm
+        values = []
+        for direction in junction.approach_order:
+            lane, target = junction.left_turns.get(direction, (None, None))
+            if lane is None:
+                values.append(0.0)
+                continue
+            waiting = 0
+            for vehicle in traci.lane.getLastStepVehicleIDs(lane):
+                if traci.vehicle.getSpeed(vehicle) > 0.1:
+                    continue
+                route = self._route_cache.get(vehicle)
+                if route is None:
+                    route = list(traci.vehicle.getRoute(vehicle))
+                    self._route_cache[vehicle] = route
+                index = traci.vehicle.getRouteIndex(vehicle)
+                if 0 <= index < len(route) - 1 and route[index + 1] == target:
+                    waiting += 1
+            values.append(min(waiting / norm, 3.0))
+        return values
 
     def spillback_weight(self, agent: str) -> float:
         """How hard this junction is charged for the queue it pushes downstream."""

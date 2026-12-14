@@ -56,6 +56,24 @@ class EnvConfig:
     # towards decisions that depend on the traffic.
     switch_cost: float = 0.0
 
+    # Stage skipping. When on, the action set gains a third choice: pass over the next
+    # green stage instead of serving it. With the four-stage program that is what lets a
+    # controller leave an empty protected left turn unserved, which is a decision that
+    # has to depend on the state. Off by default, so every earlier result keeps its
+    # two-action environment.
+    skip_stages: bool = False
+
+    # Left-turn queues per approach, four extra observation entries. Without them the
+    # observation cannot say whether the protected movement of the next stage has
+    # anyone waiting, so a skip could not be a judgement. Only read when skip_stages is
+    # on, and off by default for the same reason as above.
+    turn_features: bool = False
+
+    # Team reward. Each junction is paid (1 - team_weight) * its own reward plus
+    # team_weight * the mean reward of all four. Zero is the independent baseline every
+    # earlier result was trained and measured under.
+    team_weight: float = 0.0
+
     # The coupled network gives each junction a reward that also prices the queue it
     # pushes onto its own outgoing links. One weight per junction, in the order of
     # Network.signal_ids; zero everywhere reproduces the symmetric study exactly.

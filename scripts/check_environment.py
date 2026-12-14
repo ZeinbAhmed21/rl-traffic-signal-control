@@ -27,10 +27,12 @@ from rltsc.signals import (  # noqa: E402
     GREEN_PHASE_INDEX,
     KEEP,
     PROGRAM_PHASE_COUNT,
+    SKIP,
     STAGE_COUNT,
     SWITCH,
     SafetyLimits,
     next_stage,
+    skip_target,
     stage_of_phase,
 )
 
@@ -92,6 +94,19 @@ def check_limits() -> None:
     check("the four stages cycle", all(next_stage(stage) == (stage + 1) % STAGE_COUNT for stage in range(STAGE_COUNT)))
     check("stage of phase is defined only for green phases",
           [stage_of_phase(index) for index in range(PROGRAM_PHASE_COUNT)] == [0, None, 1, None, 2, None, 3, None])
+    check("skipping is not offered unless the environment enables it",
+          SKIP not in limits.legal_actions(12.0))
+    check("skipping is legal exactly when switching is",
+          limits.legal_actions(5.0, skip_available=True) == (KEEP,)
+          and limits.legal_actions(12.0, skip_available=True) == (KEEP, SWITCH, SKIP))
+    check("a skip request inside the minimum green is clamped",
+          limits.apply(SKIP, 3.0, skip_available=True) == KEEP)
+    check("a skip request past the maximum green becomes a plain switch",
+          limits.apply(SKIP, 75.0, skip_available=True) == SWITCH)
+    check("a skip request without skipping enabled becomes a plain switch",
+          limits.apply(SKIP, 20.0) == SWITCH)
+    check("a skip lands two stages on",
+          all(skip_target(stage) == (stage + 2) % STAGE_COUNT for stage in range(STAGE_COUNT)))
 
 
 def check_episode(workdir: Path) -> None:
@@ -146,6 +161,64 @@ def check_episode(workdir: Path) -> None:
               f"stages visited {order}")
 
 
+def check_skip_episode(workdir: Path) -> None:
+    """The three-action environment: a skipped stage is passed over, never served."""
+    config = EnvConfig().with_overrides(duration=120.0, burn_in=0.0, profile="moderate", seed=3,
+                                        skip_stages=True, turn_features=True)
+    env = TrafficSignalEnv(config, workdir=workdir)
+    observations, _ = env.reset()
+    check("the skipping environment offers three actions", env.action_size == 3)
+    check("the observation carries the left-turn queues",
+          len(observations["J00"]) == env.observation_size == len(env.observation_layout())
+          and env.observation_layout()[-4:] == [f"left_queue_{direction}" for direction in
+                                               ("north", "east", "south", "west")],
+          f"{env.observation_size} values per agent")
+    check("left-turn queues are finite and non-negative",
+          all(0.0 <= value <= 3.0 for agent in env.agents for value in observations[agent][-4:]))
+
+    timeline = {agent: [] for agent in env.agents}
+    while env.time < config.duration:
+        for agent in env.agents:
+            env._apply_action(agent, SKIP)
+        for _ in range(int(config.decision_interval)):
+            env._advance(1.0)
+            for agent in env.agents:
+                timeline[agent].append(env._phase[agent])
+        observations = env._observations(env._lane_stats())
+    env.close()
+
+    for agent, phases in timeline.items():
+        runs = []
+        for phase in phases:
+            if runs and runs[-1][0] == phase:
+                runs[-1][1] += 1
+            else:
+                runs.append([phase, 1])
+        runs = runs[:-1]
+        greens = [run for run in runs if stage_of_phase(run[0]) is not None]
+        yellows = [run for run in runs if stage_of_phase(run[0]) is None]
+        served = [stage_of_phase(phase) for phase, _ in greens]
+        check(f"{agent} only ever serves the stages a skip lands on", set(served) <= {0, 2},
+              f"stages visited {sorted(set(served))}")
+        check(f"{agent} still clears through a 3 s yellow between stages",
+              all(length == 3 for _, length in yellows), f"{len(yellows)} clearances")
+        check(f"{agent} still holds every green for the minimum green",
+              all(length >= config.min_green for _, length in greens),
+              f"shortest green {min(length for _, length in greens)} s")
+
+
+def check_team_reward(workdir: Path) -> None:
+    """A team weight of one makes every junction's reward the network's own average."""
+    config = EnvConfig().with_overrides(duration=60.0, burn_in=0.0, profile="moderate", seed=4,
+                                        team_weight=1.0)
+    with TrafficSignalEnv(config, workdir=workdir) as env:
+        observations, _ = env.reset()
+        _, rewards, _, _ = env.step({agent: KEEP for agent in env.agents})
+    spread = max(rewards.values()) - min(rewards.values())
+    check("a team weight of one gives all four junctions the same reward", spread < 1e-9,
+          f"spread {spread:.2e}, reward {next(iter(rewards.values())):.4f}")
+
+
 def check_metrics(workdir: Path) -> None:
     config = EnvConfig().with_overrides(duration=300.0, burn_in=60.0, profile="low", seed=5)
     with TrafficSignalEnv(config, workdir=workdir) as env:
@@ -181,6 +254,8 @@ def main() -> int:
         check_demand(network, workdir)
         check_limits()
         check_episode(workdir)
+        check_skip_episode(workdir)
+        check_team_reward(workdir)
         check_metrics(workdir)
     print()
     if failures:
