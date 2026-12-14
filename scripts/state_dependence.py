@@ -101,6 +101,14 @@ def load_policy(checkpoint: Path):
     return network, state, q_choice
 
 
+def recorded_path(path: Path) -> str:
+    """The checkpoint as the repository names it: relative to the root when it is inside it."""
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def measure(checkpoint: Path, profiles: list[str], seeds: list[int], start: float = 200.0) -> dict:
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     policy, state, pick = load_policy(checkpoint)
@@ -167,7 +175,7 @@ def measure(checkpoint: Path, profiles: list[str], seeds: list[int], start: floa
 
     measured = max(1, len(skip_demand_values))
     return {
-        "checkpoint": str(checkpoint),
+        "checkpoint": recorded_path(checkpoint),
         "settings": {
             "skip_stages": settings.skip_stages,
             "turn_features": settings.turn_features,

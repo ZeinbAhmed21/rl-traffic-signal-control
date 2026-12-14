@@ -62,6 +62,11 @@ class QueuePressureController:
     anything in this environment: keep the green while the approaches it serves carry
     at least as much queue as the approaches waiting for the next stage, and switch
     when they do not. It reads the same observation a learned policy reads.
+
+    The margin is in the observation's queue units, not in vehicles. Each queue entry is
+    ``min(queue / 10, 3.0)``, so a margin of 1.0 is ten vehicles and every entry clips at
+    3.0, thirty vehicles. A margin of 3 or more can therefore never fire: the difference
+    it has to beat cannot exceed the clip.
     """
 
     name = "pressure"
@@ -90,7 +95,8 @@ class QueuePressureController:
         return actions
 
     def describe(self) -> str:
-        return f"queue pressure rule, switch when the waiting approaches exceed the served ones by {self.margin:g}"
+        return (f"queue pressure rule, switch when the waiting approaches exceed the served ones by "
+                f"{self.margin:g} ({self.margin * 10:g} vehicles)")
 
 
 class RandomController:

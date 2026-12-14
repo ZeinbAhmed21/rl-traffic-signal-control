@@ -225,12 +225,12 @@ both, five seeds, same rules:
 
 | Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
 | --- | --- | --- | --- | --- |
-| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 to 127.7 |
-| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 to 149.2 |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 110.3 to 121.0 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 116.1 to 140.7 |
 
 The learned policy is the fixed-short plan again, to the last decimal, with a constant switch
 probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
-margins, is 40 to 72 s per vehicle worse.
+margins (5, 10 and 15 vehicles), is 39 to 64 s per vehicle worse.
 
 **Fourth attempt: an action space in which judgement pays.** Every attempt above kept the
 keep-or-advance action set, in which a controller must serve each of the four stages in turn, so an
@@ -351,6 +351,7 @@ python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
 python scripts/explain.py                                 # both XAI methods for PPO
 python scripts/explain_dqn.py                             # both XAI methods for DQN
 python scripts/ablation_check.py                          # the ablation check
+python scripts/check_numbers.py                           # the printed three-seed means against the rows
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, 1.4 s per episode (161 s for 110)
 python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
@@ -962,9 +963,9 @@ Averaged over the three seeds:
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
 | low | 76.2 | 43.8 | 41.0 |
-| moderate | 76.8 | 49.2 | 43.6 |
-| heavy | 90.8 | 61.0 | 64.1 |
-| asymmetric | 91.8 | 58.5 | 50.8 |
+| moderate | 76.8 | 49.2 | 43.7 |
+| heavy | 90.7 | 61.0 | 64.1 |
+| asymmetric | 91.9 | 58.6 | 50.7 |
 
 Both learned controllers beat the fixed-time plan in every profile and on all three seeds. DQN is
 now trained for the same 110 episodes as PPO; the earlier version of this page reported a
@@ -984,10 +985,15 @@ than "DQN is better":
   against PPO's 62.9 s, and that paired difference is inside the noise (t = 2.07). Heavy demand is
   the one profile where this page does not claim a ranking.
 
-What holds everywhere: every learned controller waits less than the fixed-time plan, by 30 s per
-vehicle or more, and DQN does it with a simpler algorithm and a much smaller network.
+What holds everywhere: every learned controller waits less than the fixed-time plan, by 26.7 s per
+vehicle at the smallest gap (heavy, DQN 64.1 against 90.7), and DQN does it with a simpler algorithm
+and a much smaller network.
 
 ![training curve](training-dqn.png)
+
+The curve is the 50-episode DQN run, not the 110-episode run whose checkpoint is evaluated above:
+mean reward per decision for each episode (grey) and its 10-episode mean (orange). The 110-episode
+run's per-episode log is not committed, so the figure has not been replotted for it.
 
 ## Reproduce
 
@@ -1087,20 +1093,31 @@ that responds to low, medium, heavy and uneven demand, so two profiles now chang
 | surge | 100 veh/h per entry throughout, with the four east-west entries raised to 500 veh/h from 300 s to 620 s |
 | flip | 450 veh/h on the east-west corridor and 80 on the north-south for the first 450 s, then the two swap |
 
-Same grid, same agents, same rules, minimum green 18 s, switching cost 0.3. PPO was retrained from
-scratch on these two profiles for 110 episodes, alternating between them.
+Same grid, same agents, same rules, minimum green 18 s. The PPO run was trained with a switching cost
+of 0.3, a reward term the hand-written rules never read, so their rows record 0. PPO was retrained
+from scratch on these two profiles for 110 episodes, alternating between them.
 
 ## Waiting time, s per vehicle, mean ± standard deviation over five seeds
 
-Sources, all in `docs/results-data/`: `varying.json` (fixed-long, fixed-short and PPO, 30 episodes),
-`varying-pressure.json` (pressure margin 3, 10 episodes), `varying-pressure-margin1.json` and
-`varying-pressure-margin6.json` (the other two margins, 10 episodes each). The pressure columns are the
+Sources, all in `docs/results-data/`: `varying.json` (fixed-long, fixed-short and PPO, 30 episodes) and
+one file per pressure margin, 10 episodes each: `varying-pressure-margin0p5.json`,
+`varying-pressure-margin1.json` and `varying-pressure-margin1p5.json`. The pressure columns are the
 five-seed mean; the spread was not printed here and is in the files.
 
-| Profile | fixed-long | fixed-short | PPO (trained on varying) | pressure margin 1 | margin 3 | margin 6 |
+The margin is not in vehicles. The pressure rule compares the two largest queue entries of the
+observation, and those entries are `min(queue / 10, 3.0)`: a margin of 1.0 is ten vehicles, and every
+entry is clipped at 3.0, which is thirty vehicles. Two consequences follow. The margin is in units of
+ten vehicles, so a margin of 0.5 is five vehicles and 1.5 is fifteen. And a margin of 3 or more can
+never fire, because the gap it has to beat cannot exceed the 3.0 clip; at margin 3 and at margin 6 the
+rule never switches and holds the first green stage for the whole episode.
+`varying-pressure.json` (margin 3) and `varying-pressure-margin6.json` (margin 6) are byte-identical
+for exactly that reason, and both are kept in the repository as the evidence. The table uses the three
+margins that can fire.
+
+| Profile | fixed-long | fixed-short | PPO (trained on varying) | pressure margin 0.5 | margin 1 | margin 1.5 |
 | --- | --- | --- | --- | --- | --- | --- |
-| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 | 127.7 | 127.7 |
-| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 | 149.2 | 149.2 |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 110.3 | 111.7 | 121.0 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 116.1 | 134.9 | 140.7 |
 
 ## What the measurements say
 
@@ -1109,9 +1126,9 @@ five-seed mean; the spread was not printed here and is in the files.
    scenarios (71.3 against 88.6 s on surge, 77.2 against 91.1 s on flip), which is the
    cycle-length effect again.
 3. **A hand-written queue-pressure rule does worse, not better.** Extending the green while its own
-   approaches carry the larger queue, with margins of 1, 3 and 6 vehicles, costs 40 to 72 s per
-   vehicle against the fixed short cycle. Adaptation here has to be very good to pay for the long
-   greens it creates, and a simple rule is not.
+   approaches carry the larger queue, at margins of 0.5, 1 and 1.5 (5, 10 and 15 vehicles), costs 39
+   to 64 s per vehicle against the fixed short cycle. Adaptation here has to be very good to pay for
+   the long greens it creates, and a simple rule is not.
 
 So varying the demand did not reveal a state-dependent advantage either. The honest conclusion for
 the report is the one the evidence keeps supporting: on this grid, at these demand levels and with
@@ -1138,8 +1155,10 @@ control.
 ```bash
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out docs/results-data/varying.json
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out docs/results-data/varying-pressure.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 0.5 --min-green 18 --out docs/results-data/varying-pressure-margin0p5.json
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 1 --min-green 18 --out docs/results-data/varying-pressure-margin1.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 1.5 --min-green 18 --out docs/results-data/varying-pressure-margin1p5.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out docs/results-data/varying-pressure.json   # never fires: the degenerate case the text describes
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 6 --min-green 18 --out docs/results-data/varying-pressure-margin6.json
 python scripts/saturation_check.py --checkpoint checkpoints/ppo-varying.pt --min-green 18 --profiles surge,flip
 ```
@@ -1676,7 +1695,7 @@ README.
 | Explanation of the two RL techniques | section 3 |
 | Description of the evaluation methods | sections 4 and 5 |
 | Description of the two XAI methods | section 6 |
-| Current progress and remaining work | section 10 |
+| Current progress and remaining work | section 12, "Where the implementation stands, and what is left" |
 
 The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md` by
 `scripts/build_report.py`.
@@ -1686,7 +1705,7 @@ The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md`
 | Requirement | Where it is |
 | --- | --- |
 | Complete source code for the implemented components | `rltsc/` (environment, controllers, PPO, DQN, metrics), `scripts/` (every experiment and figure), `net/` (the network and its programs), `gui/`, `deck/` |
-| Clearly organised files and folders | README section "Repository layout" |
+| Clearly organised files and folders | `docs/final-report.md` section 11, "Where everything lives" |
 | Instructions for running the project | README "Installation" and "Run the whole project in one command" |
 | Required libraries and dependencies | `requirements.txt`, pinned; `scripts/check_environment.py` verifies them |
 
@@ -1706,7 +1725,7 @@ Which committed file each table in `docs/` was built from:
 | `docs/evaluation-comparison.md` | `docs/results-data/multiseed.json` (method 1), `docs/results-data/ablation.json` (method 2 sweep) |
 | `docs/results-ppo.md`, `docs/results-dqn.md`, `docs/what-the-policy-learned.md` | `docs/results-data/seed42-44.json` |
 | `docs/coupled-network.md` | `docs/results-data/coupled.json`, `docs/results-data/divergence-symmetric.json` |
-| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure.json`, `varying-pressure-margin1.json`, `varying-pressure-margin6.json` |
+| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure-margin0p5.json`, `varying-pressure-margin1.json`, `varying-pressure-margin1p5.json`, and `varying-pressure.json` with `varying-pressure-margin6.json` (the degenerate margins 3 and 6, byte-identical) |
 | `docs/results-skip.md` | `docs/results-data/skip-sweep.json`, `state-dependence-skip-mixed.json`, `state-dependence-dqn-skip.json`, `state-dependence-ppo.json`, the `*-training.csv` files |
 | `docs/results-coordination.md` | `docs/results-data/coordination-8seed.json`, `coordination-stats.json`, the two team training curves |
 

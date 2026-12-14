@@ -200,12 +200,12 @@ both, five seeds, same rules:
 
 | Profile | fixed-long | fixed-short | PPO trained on varying demand | queue-pressure rule |
 | --- | --- | --- | --- | --- |
-| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 to 127.7 |
-| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 134.9 to 149.2 |
+| surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 110.3 to 121.0 |
+| flip | 91.1 ± 3.9 | 77.2 ± 5.6 | 77.2 ± 5.6 | 116.1 to 140.7 |
 
 The learned policy is the fixed-short plan again, to the last decimal, with a constant switch
 probability of 0.976 in all 640 sampled decisions. A hand-written queue-pressure rule, tested at three
-margins, is 40 to 72 s per vehicle worse.
+margins (5, 10 and 15 vehicles), is 39 to 64 s per vehicle worse.
 
 **Fourth attempt: an action space in which judgement pays.** Every attempt above kept the
 keep-or-advance action set, in which a controller must serve each of the four stages in turn, so an
@@ -326,6 +326,7 @@ python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
 python scripts/explain.py                                 # both XAI methods for PPO
 python scripts/explain_dqn.py                             # both XAI methods for DQN
 python scripts/ablation_check.py                          # the ablation check
+python scripts/check_numbers.py                           # the printed three-seed means against the rows
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, 1.4 s per episode (161 s for 110)
 python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt

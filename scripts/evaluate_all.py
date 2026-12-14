@@ -75,7 +75,9 @@ def main(argv=None) -> int:
     parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
     parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost)
     parser.add_argument("--pressure-margin", type=float, default=1.0,
-                        help="queue margin for the pressure controller")
+                        help="queue margin for the pressure controller, in observation queue units "
+                             "(1.0 = ten vehicles; entries clip at 3.0 = thirty vehicles, so a "
+                             "margin of 3 or more never fires)")
     parser.add_argument("--skip-stages", action="store_true",
                         help="offer the third action: skip the next green stage")
     parser.add_argument("--turn-features", action="store_true",
