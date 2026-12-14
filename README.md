@@ -51,6 +51,17 @@ constant in every state. The reading the evidence supports is that on this grid 
 cycle is close to the best available policy, so there is little state-dependent advantage to find.
 The numbers below are correct; the interpretation has to include those two pages.
 
+**A fourth attempt changed the action space instead of the reward**, and its result is different in
+kind. A third action lets a controller skip the next green stage, four observation entries say whether
+the protected left turn it would serve has anyone waiting, and the reward can be mixed with the
+network's mean. Skipping an empty left turn is then worth 13 to 20 s per vehicle, and the learned
+policies part company: PPO still never skips (0.0% of decisions, and a counterfactual probe moves none
+of them), while DQN skips 7.4% and moves 29.5% under the same probe, beating the minimum cycle on all
+four profiles. [results-skip.md](docs/results-skip.md) has the table and the reading: the failure is in
+the learner, not in the environment. [results-coordination.md](docs/results-coordination.md) reports the
+team-reward comparison, which changes nothing at all for the reason that neither policy reads its
+neighbours.
+
 ## The interactive replay page
 
 [`gui/index.html`](gui/index.html) is a working page, not a figure: it replays one recorded episode
@@ -85,6 +96,7 @@ Three short recordings are in `docs/`, and the repository also holds the script 
 | `docs/demo.mp4` | 33 s | the same traffic under the fixed-time plan, PPO and DQN, then an explanation of one decision | frames drawn by `scripts/render_run.py`, joined with ffmpeg; the opening and closing cards were assembled separately, so no committed script writes this file end to end |
 | `docs/demo-two-agents.mp4` | 16 s | two junctions, J00 and J10, deciding separately under the queue-pressure rule, then an evaluation run | `scripts/demo_two_agents.py` |
 | `docs/demo-explanation.mp4` | 13 s | integrated gradients built up entry by entry for a decision the PPO policy actually took | `scripts/demo_explanation.py` |
+| `docs/demo-two-agents-learned.mp4` | 40 s | two junctions deciding separately under a learned policy, each frame drawn from the running simulation with both agents' choices on screen | `scripts/demo_two_agents_learned.py` |
 
 `scripts/capture_run.py` is the other recording tool: it captures frames of an episode from `sumo-gui`
 into `docs/frames`, which is not committed. The two `demo_*.py` scripts and `capture_run.py` need
@@ -384,7 +396,7 @@ The paired differences exceeded the study's threshold on low, moderate and asymm
 the [full evaluation](docs/evaluation-comparison.md) for the four traffic metrics and paired statistics.
 
 ```bash
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out docs/results-data/multiseed.json
 ```
 
 ![comparison](docs/comparison.png)
@@ -406,8 +418,9 @@ python scripts/ablation_check.py
 ## Repository status
 
 The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods, both
-explainability methods and the second attempt with a realistic minimum green and a switching cost are
-in place. The shared PPO policies reproduced the minimum legal cycle in the tested settings. The DQN
+explainability methods, the second attempt with a realistic minimum green and a switching cost, the
+fourth attempt with a skippable-stage action space and a team reward, and the raw rows behind every
+table in `docs/results-data/` are in place. The shared PPO policies reproduced the minimum legal cycle in the tested settings. The DQN
 policy produced distinct per-junction stages on the loose grid, as measured in
 [the coupled-network study](docs/coupled-network.md). The
 implementation report, the supporting pages, the demonstration recordings and the interactive replay
