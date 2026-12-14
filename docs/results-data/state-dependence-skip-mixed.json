@@ -1,5 +1,5 @@
 {
- "checkpoint": "/tmp/rlts/checkpoints/ppo-skip-mixed.pt",
+ "checkpoint": "checkpoints/ppo-skip-mixed.pt",
  "settings": {
   "skip_stages": true,
   "turn_features": true,

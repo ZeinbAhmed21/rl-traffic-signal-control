@@ -61,9 +61,9 @@ Averaged over the three seeds:
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
 | low | 76.2 | 43.8 | 41.0 |
-| moderate | 76.8 | 49.2 | 43.6 |
-| heavy | 90.8 | 61.0 | 64.1 |
-| asymmetric | 91.8 | 58.5 | 50.8 |
+| moderate | 76.8 | 49.2 | 43.7 |
+| heavy | 90.7 | 61.0 | 64.1 |
+| asymmetric | 91.9 | 58.6 | 50.7 |
 
 Both learned controllers beat the fixed-time plan in every profile and on all three seeds. DQN is
 now trained for the same 110 episodes as PPO; the earlier version of this page reported a
@@ -83,10 +83,15 @@ than "DQN is better":
   against PPO's 62.9 s, and that paired difference is inside the noise (t = 2.07). Heavy demand is
   the one profile where this page does not claim a ranking.
 
-What holds everywhere: every learned controller waits less than the fixed-time plan, by 30 s per
-vehicle or more, and DQN does it with a simpler algorithm and a much smaller network.
+What holds everywhere: every learned controller waits less than the fixed-time plan, by 26.7 s per
+vehicle at the smallest gap (heavy, DQN 64.1 against 90.7), and DQN does it with a simpler algorithm
+and a much smaller network.
 
 ![training curve](training-dqn.png)
+
+The curve is the 50-episode DQN run, not the 110-episode run whose checkpoint is evaluated above:
+mean reward per decision for each episode (grey) and its 10-episode mean (orange). The 110-episode
+run's per-episode log is not committed, so the figure has not been replotted for it.
 
 ## Reproduce
 

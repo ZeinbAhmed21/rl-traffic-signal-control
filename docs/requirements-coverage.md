@@ -78,7 +78,7 @@ Which committed file each table in `docs/` was built from:
 | `docs/evaluation-comparison.md` | `docs/results-data/multiseed.json` (method 1), `docs/results-data/ablation.json` (method 2 sweep) |
 | `docs/results-ppo.md`, `docs/results-dqn.md`, `docs/what-the-policy-learned.md` | `docs/results-data/seed42-44.json` |
 | `docs/coupled-network.md` | `docs/results-data/coupled.json`, `docs/results-data/divergence-symmetric.json` |
-| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure.json`, `varying-pressure-margin1.json`, `varying-pressure-margin6.json` |
+| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure-margin0p5.json`, `varying-pressure-margin1.json`, `varying-pressure-margin1p5.json`, and `varying-pressure.json` with `varying-pressure-margin6.json` (the degenerate margins 3 and 6, byte-identical) |
 | `docs/results-skip.md` | `docs/results-data/skip-sweep.json`, `state-dependence-skip-mixed.json`, `state-dependence-dqn-skip.json`, `state-dependence-ppo.json`, the `*-training.csv` files |
 | `docs/results-coordination.md` | `docs/results-data/coordination-8seed.json`, `coordination-stats.json`, the two team training curves |
 

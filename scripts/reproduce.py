@@ -143,6 +143,7 @@ def main(argv=None) -> int:
                                                "--out", "docs/results-data/divergence-symmetric.json"])
         stage("per-agent decision trace", [PYTHON, "scripts/decision_trace.py"])
 
+    stage("check the printed three-seed means", [PYTHON, "scripts/check_numbers.py"])
     stage("build the final report", [PYTHON, "scripts/build_report.py"])
     print("\nall stages finished")
     return 0

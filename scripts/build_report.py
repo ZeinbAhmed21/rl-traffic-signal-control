@@ -93,6 +93,14 @@ def main() -> int:
             "h1,h2{font-family:Helvetica,Arial,sans-serif}"
             "table{border-collapse:collapse;width:100%;font-size:0.84em;margin:1em 0}"
             "th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#f0f0f0}"
+            # wkhtmltopdf splits a table row across a page break unless the table itself refuses
+            # to break (page-break-inside on a row alone is not enough in this renderer), and it
+            # repeats the head on each page only when the head is a real table head group. A table
+            # taller than one page still breaks, with the head repeated.
+            "table{page-break-inside:avoid}"
+            "tr,td,th{page-break-inside:avoid}"
+            "thead{display:table-header-group}"
+            "h1,h2,h3,h4{page-break-after:avoid}"
             "img{max-width:100%}code{font-size:0.9em;background:#f4f4f4;padding:1px 3px}"
             ".page-break{page-break-after:always}"
         )

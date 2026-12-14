@@ -1,5 +1,5 @@
 {
- "checkpoint": "/tmp/rlts/checkpoints/ppo-moderate.pt",
+ "checkpoint": "checkpoints/ppo-moderate.pt",
  "settings": {
   "skip_stages": false,
   "turn_features": false,

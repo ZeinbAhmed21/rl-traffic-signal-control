@@ -364,9 +364,9 @@ moderate profile for 110 episodes. Waiting time in seconds per vehicle, averaged
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
 | low | 76.2 | 43.8 | 41.0 |
-| moderate | 76.8 | 49.2 | 43.6 |
-| heavy | 90.8 | 61.0 | 64.1 |
-| asymmetric | 91.8 | 58.5 | 50.8 |
+| moderate | 76.8 | 49.2 | 43.7 |
+| heavy | 90.7 | 61.0 | 64.1 |
+| asymmetric | 91.9 | 58.6 | 50.7 |
 
 Both learned controllers had shorter waiting times than fixed time on all three seeds. Heavy demand
 shows the largest variation in the DQN results. Full tables and the training curve are in [docs/results-dqn.md](docs/results-dqn.md).
