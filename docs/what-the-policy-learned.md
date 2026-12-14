@@ -38,7 +38,8 @@ three-line controller are the same controller.
 
 ## What it means
 
-The gain the learned controllers show over the fixed-time plan, 30 to 50 seconds per vehicle, comes
+The gain the learned controllers show over the fixed-time plan, 29 to 37 seconds per vehicle on the
+five-seed means, comes
 from the **cycle length**, not from adapting to traffic. The fixed plan uses a 112 s cycle, which is
 far too long for this demand; the learned policy uses the shortest cycle the rules permit, which is
 close to what a traffic engineer would pick for light demand. That is a real improvement in the

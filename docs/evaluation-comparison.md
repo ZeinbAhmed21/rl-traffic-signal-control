@@ -49,8 +49,8 @@ Paired difference in waiting time, PPO minus DQN, one pair per seed, with the pa
 ## What this says
 
 Every learned controller beats the fixed-time plan on every profile, and the gap is far larger than the
-seed spread: the learned controllers sit 30 to 50 seconds per vehicle below the fixed plan, while their
-own standard deviation over five seeds is a few seconds.
+seed spread: the learned controllers sit 29 to 37 seconds per vehicle below the fixed plan on these
+means, while their own standard deviation over five seeds is a few seconds.
 
 At a matched budget DQN waits less than PPO on all four profiles, and the difference is larger than
 the seed noise on three of them: 6.9 s per vehicle on low, 5.1 s on moderate, 6.9 s on asymmetric,
