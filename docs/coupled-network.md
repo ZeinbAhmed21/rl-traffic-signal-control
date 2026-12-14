@@ -77,8 +77,8 @@ shared PPO policy, and **100%** for the DQN policy in all five seeds (`runs/dive
 written by `python scripts/evaluate_coupled.py --network grid2x2 --profile moderate --controllers
 fixed,min-cycle,pressure,ppo,dqn --seeds 1,2,3,4,5`):
 four junctions serving four different stages at every instant of every episode. That policy is also
-the best controller on that grid at moderate demand, 41.47 ± 2.27 s per vehicle against PPO's 46.54 ±
-1.54, so its independence costs nothing there. DQN has no checkpoint on this network, which is why it
+the best controller on that grid at moderate demand, 41.47 ± 2.54 s per vehicle against PPO's 46.54 ±
+1.72, so its independence costs nothing there. DQN has no checkpoint on this network, which is why it
 is not in the table above; the divergence comparison is on the loose grid.
 
 **Divergence is independence, not quality.** The pressure rule diverges in 62.5% of instants on the

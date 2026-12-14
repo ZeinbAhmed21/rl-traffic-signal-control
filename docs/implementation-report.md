@@ -417,8 +417,8 @@ objective.
 **It is not a general law, and the counter-example is measured.** The same measure on the loose grid
 gives 0.0% for the fixed plan, the minimum cycle and the PPO policy, and **100%** for the DQN policy
 in all five seeds over 121 decision instants per episode: four junctions, four different stages, at
-every instant. DQN is also the best controller on that grid at moderate demand, 41.47 ± 2.27 s per
-vehicle against PPO's 46.54 ± 1.54, so four agents deciding independently is not a cost there.
+every instant. DQN is also the best controller on that grid at moderate demand, 41.47 ± 2.54 s per
+vehicle against PPO's 46.54 ± 1.72, so four agents deciding independently is not a cost there.
 Divergence measures independence, not quality: the pressure rule diverges 62.5% on the loose grid and
 87.9% on this one and is the worst controller on both, DQN diverges 100% and is the best.
 
