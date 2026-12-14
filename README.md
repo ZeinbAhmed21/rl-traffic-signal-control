@@ -54,7 +54,7 @@ The numbers below are correct; the interpretation has to include those two pages
 **A fourth attempt changed the action space instead of the reward**, and its result is different in
 kind. A third action lets a controller skip the next green stage, four observation entries say whether
 the protected left turn it would serve has anyone waiting, and the reward can be mixed with the
-network's mean. Skipping an empty left turn is then worth 13 to 20 s per vehicle, and the learned
+network's mean. Skipping an empty left turn is then worth 14.5 to 19.8 s per vehicle, and the learned
 policies part company: PPO still never skips (0.0% of decisions, and a counterfactual probe moves none
 of them), while DQN skips 7.4% and moves 29.5% under the same probe, beating the minimum cycle on all
 four profiles. [results-skip.md](docs/results-skip.md) has the table and the reading: the failure is in

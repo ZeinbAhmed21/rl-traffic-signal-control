@@ -224,7 +224,7 @@ it in appendix K and `docs/results-data/skip-sweep.json`):
 | heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 43.71 ± 2.73 |
 | asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 43.35 ± 2.42 |
 
-Skipping an empty protected left turn is worth 13 to 20 s per vehicle, so the environment now contains
+Skipping an empty protected left turn is worth 14.5 to 19.8 s per vehicle, so the environment now contains
 a decision that depends on the state. A three-line rule reading the same observation takes it. PPO does
 not: three variants (trained on moderate demand, trained on a four-profile mix, and with the team
 reward) all never skip, and a counterfactual probe that replaces the skipped movement's demand moves
