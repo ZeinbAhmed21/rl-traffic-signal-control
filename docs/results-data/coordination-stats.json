@@ -1,0 +1,200 @@
+{
+ "baseline": "ppo-skip-mixed",
+ "compare": "ppo-skip-mixed-team",
+ "profiles": {
+  "low": {
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 46.63993712252834,
+     "baseline_sd": 3.3206762345492438,
+     "compare_mean": 46.63993712252834,
+     "compare_sd": 3.3206762345492438,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.181215564738292,
+     "baseline_sd": 0.009363051508192595,
+     "compare_mean": 0.181215564738292,
+     "compare_sd": 0.009363051508192595,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 478.0,
+     "baseline_sd": 30.199337741083003,
+     "compare_mean": 478.0,
+     "compare_sd": 30.199337741083003,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 147.5422685529908,
+     "baseline_sd": 3.416719908431027,
+     "compare_mean": 147.5422685529908,
+     "compare_sd": 3.416719908431027,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "moderate": {
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 47.05545481706196,
+     "baseline_sd": 2.222579470094278,
+     "compare_mean": 47.05545481706196,
+     "compare_sd": 2.222579470094278,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.4554063360881543,
+     "baseline_sd": 0.04365840878214718,
+     "compare_mean": 0.4554063360881543,
+     "compare_sd": 0.04365840878214718,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 1146.0,
+     "baseline_sd": 33.406586176980134,
+     "compare_mean": 1146.0,
+     "compare_sd": 33.406586176980134,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 149.59406945210517,
+     "baseline_sd": 2.7391733977704478,
+     "compare_mean": 149.59406945210517,
+     "compare_sd": 2.7391733977704478,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "heavy": {
+   "seeds": [
+    1,
+    2
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 62.29991438356164,
+     "baseline_sd": 3.376555960094052,
+     "compare_mean": 62.29991438356164,
+     "compare_sd": 3.376555960094052,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 1.3366477272727273,
+     "baseline_sd": 0.033419561197607896,
+     "compare_mean": 1.3366477272727273,
+     "compare_sd": 0.033419561197607896,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 2199.0,
+     "baseline_sd": 12.727922061357855,
+     "compare_mean": 2199.0,
+     "compare_sd": 12.727922061357855,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 169.8407608695652,
+     "baseline_sd": 4.583127974147161,
+     "compare_mean": 169.8407608695652,
+     "compare_sd": 4.583127974147161,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  },
+  "asymmetric": {
+   "seeds": [
+    1,
+    2
+   ],
+   "metrics": {
+    "mean_waiting_time": {
+     "baseline_mean": 57.3401398281206,
+     "baseline_sd": 1.5939913272362627,
+     "compare_mean": 57.3401398281206,
+     "compare_sd": 1.5939913272362627,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "mean_queue_length": {
+     "baseline_mean": 0.9832128099173554,
+     "baseline_sd": 0.09898033972187734,
+     "compare_mean": 0.9832128099173554,
+     "compare_sd": 0.09898033972187734,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    },
+    "throughput": {
+     "baseline_mean": 2022.0,
+     "baseline_sd": 8.48528137423841,
+     "compare_mean": 2022.0,
+     "compare_sd": 8.48528137423841,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": false
+    },
+    "mean_travel_time": {
+     "baseline_mean": 163.23185228233305,
+     "baseline_sd": 2.3111348805000764,
+     "compare_mean": 163.23185228233305,
+     "compare_sd": 2.3111348805000764,
+     "paired_difference": 0.0,
+     "paired_sd": 0.0,
+     "p_value": 1.0,
+     "lower_is_better": true
+    }
+   }
+  }
+ }
+}
