@@ -6,7 +6,7 @@ A Reinforcement Learning course project, studied entirely in simulation: four co
 
 ## Overview
 
-Urban congestion causes avoidable waiting, travel delays, and inefficient use of road space. Fixed-time signals cannot reliably adapt to changing arrival patterns, and optimizing one intersection on its own can push queues into its neighbours. This project learns coordinated, interpretable signal control for a small network and tests whether it performs better than a fixed-time schedule.
+Urban congestion causes avoidable waiting, travel delays, and inefficient use of road space. Fixed-time signals cannot reliably adapt to changing arrival patterns, and optimizing one intersection on its own can push queues into its neighbours. This project learns signal control for a small network, explains what the learned policies respond to, and tests whether they beat a fixed-time plan. Whether coordination between the junctions helps is measured rather than assumed, and on this grid it does not: the neighbouring observations carry no weight, and the coupled-network study is where they would.
 
 ## Control loop
 
@@ -19,13 +19,13 @@ Sense, decide, enforce, learn, explain. Python and TraCI read per-approach traff
 | Agent | One traffic-light controller at each intersection (four agents). |
 | State | Per-approach queue length and waiting time, current phase, elapsed green time, and selected neighbouring queues. |
 | Action | Maintain the current allowed green phase, or request the next legal phase at a decision boundary. |
-| Reward | R_t = -(alpha * W_t + beta * Q_t), where W_t is the waiting time over the interval and Q_t is the queue length. Terms are normalized and the weights are tuned. |
+| Reward | R_t = -(alpha * W_t + beta * Q_t + switch cost), where W_t is the waiting time over the interval and Q_t is the queue length. Terms are normalized, alpha and beta are both 1 in the main study, and the switch cost is 0 there and 0.3 or 1.5 in the second attempt. |
 | Policy | Parameter-shared PPO (Proximal Policy Optimization): one set of parameters, with observations and actions kept intersection-specific. |
 | Safety constraints | Minimum green durations, yellow transitions, and non-conflicting phase sequences are enforced independently of the learned policy. |
 
 ## Coordination
 
-Each agent acts on its own observations but also receives selected measurements from adjacent intersections, so it can anticipate downstream queue spillback. Parameters are shared across the four agents, and the objective is network-level traffic performance rather than isolated junction throughput.
+Each agent acts on its own observations and also receives the incoming and outgoing queues of its two neighbours. Parameters are shared across the four agents, and each agent is paid for its own junction's waiting and queue terms, not for network-wide performance. On this grid the trained policy gives the neighbour entries no weight: removing them moves no decision, and a policy trained without them reproduces the full one (see the ablation under Evaluation). The coupled-network study is the setting where those entries could matter, because there the links are short enough for a queue to reach the next junction.
 
 ## Explainable AI
 
