@@ -43,17 +43,19 @@ def find_sumo_binary(gui: bool = False) -> str:
     found = shutil.which(name)
     if found:
         return found
-    candidate = Path(sysconfig.get_path("scripts")) / name
-    if candidate.exists():
-        return str(candidate)
+    found = shutil.which(name, path=sysconfig.get_path("scripts"))
+    if found:
+        return found
     try:
         from sumolib import checkBinary
+    except ImportError:
+        pass
+    else:
+        found = shutil.which(checkBinary(name))
+        if found:
+            return found
+    raise RuntimeError(f"{name} was not found. Install the packages in requirements.txt.")
 
-        return checkBinary(name)
-    except Exception as exc:  # pragma: no cover - only on a broken install
-        raise RuntimeError(
-            "SUMO was not found. Install it with: pip install eclipse-sumo traci"
-        ) from exc
 
 
 class TrafficSignalEnv:
@@ -85,7 +87,6 @@ class TrafficSignalEnv:
         self.action_size = 2
 
         self._traci = None
-        self._episode = 0
         self.time = 0.0
         self._phase: dict[str, int] = {}
         self._switched: dict[str, bool] = {}
@@ -146,9 +147,7 @@ class TrafficSignalEnv:
 
         import traci
 
-        self._episode += 1
-        port = cfg.port if cfg.port is not None else 8813 + self._episode % 60
-        traci.start([find_sumo_binary(cfg.gui), "-c", str(sumocfg)], port=port)
+        traci.start([find_sumo_binary(cfg.gui), "-c", str(sumocfg)], port=cfg.port)
         self._traci = traci
         self.time = traci.simulation.getTime()
 

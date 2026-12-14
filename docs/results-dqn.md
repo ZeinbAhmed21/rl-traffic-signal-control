@@ -1,9 +1,7 @@
-> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
-> policies ask to switch at every decision, which makes them the shortest legal cycle; a
-> hand-written controller reproduces their numbers exactly. The measurements here are correct,
-> the interpretation is not complete without that page.
-
 # DQN against the fixed-time baseline and PPO
+
+The shared PPO policy reproduces the shortest legal cycle. DQN exhibits a different signal pattern
+on the loose grid. See [the coupled-network analysis](coupled-network.md) for the measured divergence.
 
 Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so
 the three controllers see identical traffic. Waiting time in seconds per vehicle, 900 s simulated
@@ -92,7 +90,7 @@ vehicle or more, and DQN does it with a simpler algorithm and a much smaller net
 ## Reproduce
 
 ```bash
-python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```

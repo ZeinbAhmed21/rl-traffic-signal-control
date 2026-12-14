@@ -47,10 +47,11 @@ def collect(profile: str, seed: int, limit: int = 250):
     rows = []
     done = False
     while not done and len(rows) < limit:
+        actions = controller.act(observations, env)
         if env.time >= 200:
             for agent in env.agents:
-                rows.append(list(observations[agent]))
-        observations, _, done, _ = env.step(controller.act(observations, env))
+                rows.append((list(observations[agent]), actions[agent], len(env.legal_actions(agent)) == 2))
+        observations, _, done, _ = env.step(actions)
     env.close()
     return rows[:limit]
 
@@ -99,8 +100,8 @@ def main() -> int:
     network = load()
     states = collect("moderate", 1)
     heavy = collect("heavy", 1)
-    matrix = torch.tensor(states, dtype=torch.float32)
-    heavy_matrix = torch.tensor(heavy, dtype=torch.float32)
+    matrix = torch.tensor([row[0] for row in states], dtype=torch.float32)
+    heavy_matrix = torch.tensor([row[0] for row in heavy], dtype=torch.float32)
     print(f"collected {len(states)} moderate and {len(heavy)} heavy decisions")
 
     ranked = importance(network, matrix)
@@ -110,11 +111,11 @@ def main() -> int:
     base = margin(network, matrix)
     heavy_base = margin(network, heavy_matrix)
     share = float((base > 0).float().mean())
-    calm_index = int(base.argmin())
-    busy_index = int(heavy_base.argmax())
+    calm_index = min((i for i, row in enumerate(states) if row[2]), key=lambda i: base[i])
+    busy_index = max((i for i, row in enumerate(heavy) if row[2]), key=lambda i: heavy_base[i])
     examples = [
-        ("least likely to switch, moderate demand", matrix[calm_index], 1 if base[calm_index] > 0 else 0),
-        ("most likely to switch, heavy demand", heavy_matrix[busy_index], 1 if heavy_base[busy_index] > 0 else 0),
+        ("least likely to switch, moderate demand", matrix[calm_index], states[calm_index][1]),
+        ("most likely to switch, heavy demand", heavy_matrix[busy_index], heavy[busy_index][1]),
     ]
 
     attributions = []
@@ -152,12 +153,13 @@ def main() -> int:
              "## Method 1: permutation feature importance on the Q-value margin", "",
              f"Each entry is shuffled across {len(states)} real decisions taken under moderate demand, 20 times,",
              "and the change in Q(switch) - Q(keep) is recorded.", "",
-             "| Observation entry | Mean change in margin | Share of decisions flipped |", "| --- | --- | --- |"]
+             "| Observation entry | Mean change in margin | Share of model preferences flipped |", "| --- | --- | --- |"]
     for name, delta, flip in ranked:
         lines.append(f"| {name} | {delta:.4f} | {flip * 100:.1f}% |")
     lines += ["", "![importance](importance-dqn.png)", "",
               "## Method 2: integrated gradients on two decisions", "",
-              "![attribution](attribution-dqn.png)", ""]
+              "Both actions were legal at the sampled steps. The attribution targets the Q-value of the",
+              "action issued by the controller.", "", "![attribution](attribution-dqn.png)", ""]
     for label, action, margin_value, state, ranked_attr in attributions:
         lines.append(f"### {label}")
         lines.append("")
@@ -170,7 +172,7 @@ def main() -> int:
               f"move its margin most are {', '.join(item[0] for item in ranked[:3])}. As with PPO, the",
               "neighbouring-queue entries sit at the bottom of the table, which matches the coordination ablation",
               "in [evaluation-comparison.md](evaluation-comparison.md).", ""]
-    (ROOT / "docs" / "explainability-dqn.md").write_text("\n".join(lines) + "\n")
+    (ROOT / "docs" / "explainability-dqn.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("wrote docs/explainability-dqn.md and the two charts")
     return 0
 
