@@ -42,10 +42,18 @@ STAGE_APPROACHES = {0: (0, 2), 1: (0, 2), 2: (1, 3), 3: (1, 3)}
 
 
 def settings_from_checkpoint(state: dict) -> EnvConfig:
-    """The environment the policy was trained in, read from the checkpoint."""
+    """The environment the policy was trained in, read from the checkpoint.
+
+    Older checkpoints record only the input and output widths, so the two settings that
+    change them are inferred from those widths when the flags are absent: three actions
+    means the policy was trained with skipping, and more than the 17 base inputs means
+    it was trained with the left-turn queues.
+    """
+    observation_size = int(state.get("observation_size", 17))
+    action_size = int(state.get("action_size", 2))
     return EnvConfig().with_overrides(
-        skip_stages=bool(state.get("skip_stages", False)),
-        turn_features=bool(state.get("turn_features", False)),
+        skip_stages=bool(state.get("skip_stages", action_size >= 3)),
+        turn_features=bool(state.get("turn_features", observation_size > 17)),
         neighbour_features=bool(state.get("neighbour_features", True)),
         team_weight=float(state.get("team_weight", 0.0)),
         min_green=float(state.get("min_green", EnvConfig.min_green)),
@@ -62,17 +70,40 @@ def probe_indices(observation_size: int, stage: int, turn_features: bool) -> lis
 
 
 @torch.no_grad()
-def choose(policy: SharedPolicy, vector, mask) -> int:
+def choose(policy, vector, mask) -> int:
     logits, _ = policy(torch.tensor([vector], dtype=torch.float32))
     logits = SharedPolicy.masked_logits(logits, torch.tensor([mask], dtype=torch.float32))
     return int(logits.argmax(dim=1).item())
 
 
+def load_policy(checkpoint: Path):
+    """The policy in a checkpoint, whether it is an actor-critic or a Q-network."""
+    state = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    if "policy_head.weight" in state["model"]:
+        policy = SharedPolicy(state["observation_size"], state["action_size"])
+        policy.load_state_dict(state["model"])
+        policy.eval()
+        return policy, state, lambda vector, mask: choose(policy, vector, mask)
+
+    from rltsc.dqn import QNetwork
+    from rltsc.policy import NEGATIVE_INFINITY
+
+    network = QNetwork(state["observation_size"], state["action_size"])
+    network.load_state_dict(state["model"])
+    network.eval()
+
+    @torch.no_grad()
+    def q_choice(vector, mask):
+        values = network(torch.tensor([vector], dtype=torch.float32))
+        values = values.masked_fill(torch.tensor([mask], dtype=torch.float32) <= 0, NEGATIVE_INFINITY)
+        return int(values.argmax(dim=1).item())
+
+    return network, state, q_choice
+
+
 def measure(checkpoint: Path, profiles: list[str], seeds: list[int], start: float = 200.0) -> dict:
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
-    policy = SharedPolicy(state["observation_size"], state["action_size"])
-    policy.load_state_dict(state["model"])
-    policy.eval()
+    policy, state, pick = load_policy(checkpoint)
     settings = settings_from_checkpoint(state)
     turn_features = settings.turn_features
 
@@ -100,7 +131,7 @@ def measure(checkpoint: Path, profiles: list[str], seeds: list[int], start: floa
                         mask = [0.0] * env.action_size
                         for legal in env.legal_actions(agent):
                             mask[legal] = 1.0
-                        chosen = choose(policy, vector, mask)
+                        chosen = pick(vector, mask)
                         actions_now[agent] = chosen
                         counts[chosen] += 1
                         total += 1
@@ -124,7 +155,7 @@ def measure(checkpoint: Path, profiles: list[str], seeds: list[int], start: floa
                             probe = list(vector)
                             for index in indices:
                                 probe[index] = value
-                            if choose(policy, probe, mask) != chosen:
+                            if pick(probe, mask) != chosen:
                                 probe_changed += 1
                                 if counter == "zero":
                                     probe_changed_zero += 1
