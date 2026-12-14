@@ -24,7 +24,8 @@ between any two of them is 0.56 to 0.59, and each was trained for 110 episodes.
 
 ## Results
 
-Three seeds, 900 s episodes, measured over the last 600 s.
+Three seeds, 900 s episodes, measured over the last 600 s. Source: `docs/results-data/coupled.json`
+(18 episodes: 6 controllers x 3 seeds, with the per-instant divergence share for each).
 
 | Controller | Waiting time (s/veh) | Per seed | Mean queue | Instants where the four junctions differed |
 | --- | --- | --- | --- | --- |
@@ -73,7 +74,7 @@ learning, is what produces identical behaviour.
 **How far that reaches, measured.** Agreement is what these controllers do on this program; it is not
 what four independent agents have to do. The same measure on the loose grid, with the same code and
 the same 121 decision instants per episode, gives 0.0% for the fixed plan, the minimum cycle and the
-shared PPO policy, and **100%** for the DQN policy in all five seeds (`runs/divergence-symmetric.json`,
+shared PPO policy, and **100%** for the DQN policy in all five seeds (`docs/results-data/divergence-symmetric.json`,
 written by `python scripts/evaluate_coupled.py --network grid2x2 --profile moderate --controllers
 fixed,min-cycle,pressure,ppo,dqn --seeds 1,2,3,4,5`):
 four junctions serving four different stages at every instant of every episode. That policy is also
@@ -125,6 +126,6 @@ python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.
     --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
 python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.5,1,2 --per-agent \
     --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
-python scripts/evaluate_coupled.py --seeds 1,2,3 --out runs/coupled.json
+python scripts/evaluate_coupled.py --seeds 1,2,3 --out docs/results-data/coupled.json
 python scripts/plot_coupled.py
 ```

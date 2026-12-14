@@ -14,6 +14,11 @@ scratch on these two profiles for 110 episodes, alternating between them.
 
 ## Waiting time, s per vehicle, mean ± standard deviation over five seeds
 
+Sources, all in `docs/results-data/`: `varying.json` (fixed-long, fixed-short and PPO, 30 episodes),
+`varying-pressure.json` (pressure margin 3, 10 episodes), `varying-pressure-margin1.json` and
+`varying-pressure-margin6.json` (the other two margins, 10 episodes each). The pressure columns are the
+five-seed mean; the spread was not printed here and is in the files.
+
 | Profile | fixed-long | fixed-short | PPO (trained on varying) | pressure margin 1 | margin 3 | margin 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 | 127.7 | 127.7 |
@@ -54,7 +59,9 @@ control.
 
 ```bash
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out runs/varying.json
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out runs/varying-pressure.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out docs/results-data/varying.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out docs/results-data/varying-pressure.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 1 --min-green 18 --out docs/results-data/varying-pressure-margin1.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 6 --min-green 18 --out docs/results-data/varying-pressure-margin6.json
 python scripts/saturation_check.py --checkpoint checkpoints/ppo-varying.pt --min-green 18 --profiles surge,flip
 ```

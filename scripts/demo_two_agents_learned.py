@@ -11,7 +11,7 @@ Each frame is drawn from the running simulation: the two junctions on the map, t
 each is serving, and the action each agent has just chosen, with the last few decisions
 kept on screen. The recording is joined from the frames with ffmpeg.
 
-    python scripts/demo_two_agents_learned.py --checkpoint checkpoints/ppo-skip.pt \
+    python scripts/demo_two_agents_learned.py --checkpoint checkpoints/dqn-skip.pt --frames 120 \
         --out docs/demo-two-agents-learned.mp4
 """
 
@@ -52,7 +52,7 @@ PROFILE = "moderate"
 SEED = 42
 FROM_TIME = 300.0
 TO_TIME = 900.0
-FRAMES = 45
+FRAMES = 120   # one frame per 5 s decision over the 600 s window
 HISTORY = 5
 
 
@@ -184,7 +184,7 @@ def render(checkpoint: Path, out: Path, frames: int, from_time: float, to_time: 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", default="checkpoints/ppo-skip.pt")
+    parser.add_argument("--checkpoint", default="checkpoints/dqn-skip.pt")
     parser.add_argument("--out", default="docs/demo-two-agents-learned.mp4")
     parser.add_argument("--frames", type=int, default=FRAMES)
     parser.add_argument("--from", dest="from_time", type=float, default=FROM_TIME)

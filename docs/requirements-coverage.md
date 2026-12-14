@@ -13,7 +13,7 @@ README.
 | At least two intelligent agents interacting with the environment | Four agents, one per junction, in `rltsc/env.py`; the environment exposes `agents`, `step`, `reset` and per-agent observations, rewards and legal actions |
 | The role and responsibility of each agent | `docs/final-report.md` section 2 and 3: one agent per signalised junction, responsible for that junction's green stages only, with no authority over its neighbours |
 | State space, action space and reward function per agent | `rltsc/env.py` (`observation_layout`, `action_size`, `legal_actions`, `_reward`), `rltsc/signals.py` (the stage program and the safety limits), summarised in `docs/final-report.md` section 2 |
-| How the agents interact, cooperate, compete or decide independently | `docs/coupled-network.md` (interaction through spillback, measured), `docs/results-coordination.md` (a shared team reward against independent rewards, measured), `docs/results-skip.md` (four agents deciding differently under one learned policy) |
+| How the agents interact, cooperate, compete or decide independently | `docs/coupled-network.md` (interaction through spillback, measured), `docs/results-coordination.md` (a shared team reward against independent rewards, measured), `docs/results-data/divergence-symmetric.json`, written by `scripts/evaluate_coupled.py` and reported in `docs/coupled-network.md` (four junctions serving different stages in 100% of decision instants under the learned DQN policy, 0% under the shared PPO policy) |
 
 ## B. Reinforcement learning techniques
 
@@ -28,7 +28,7 @@ README.
 | Requirement | Where it is |
 | --- | --- |
 | At least two evaluation methods | (1) the paired multi-seed comparison in `scripts/evaluate_all.py` with the statistics in `scripts/paired_stats.py`; (2) the coordination ablation in `scripts/ablation_check.py`; plus the saturation and counterfactual probes in `scripts/saturation_check.py` and `scripts/state_dependence.py` |
-| Quantitative results and the significance of each method | `docs/evaluation-comparison.md` and `docs/results-coordination.md`; the raw rows behind every table are in `docs/results-data/` |
+| Quantitative results and the significance of each method | `docs/evaluation-comparison.md` (rows: `docs/results-data/multiseed.json`, `ablation.json`) and `docs/results-coordination.md` (rows: `coordination-8seed.json`); see the table-by-table list under section 3 for the rest |
 
 ## D. Explainable AI
 
@@ -71,15 +71,34 @@ The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md`
 | Evidence of the agents' interaction and decision-making | `docs/coupled-network.md`, `docs/decision-trace.md`, `docs/results-coordination.md`, `docs/results-skip.md` |
 | Examples of the explanations | `docs/importance.png`, `docs/importance-dqn.png`, `docs/attribution.png`, `docs/attribution-dqn.png`, `docs/explanation-panel.png`, and the replay page's explanation panel |
 
-Every table in `docs/` names the file in `docs/results-data/` it was built from, and every
-figure names the script that draws it.
+Which committed file each table in `docs/` was built from:
+
+| Page | Rows behind its tables |
+| --- | --- |
+| `docs/evaluation-comparison.md` | `docs/results-data/multiseed.json` (method 1), `docs/results-data/ablation.json` (method 2 sweep) |
+| `docs/results-ppo.md`, `docs/results-dqn.md`, `docs/what-the-policy-learned.md` | `docs/results-data/seed42-44.json` |
+| `docs/coupled-network.md` | `docs/results-data/coupled.json`, `docs/results-data/divergence-symmetric.json` |
+| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure.json`, `varying-pressure-margin1.json`, `varying-pressure-margin6.json` |
+| `docs/results-skip.md` | `docs/results-data/skip-sweep.json`, `state-dependence-skip-mixed.json`, `state-dependence-dqn-skip.json`, `state-dependence-ppo.json`, the `*-training.csv` files |
+| `docs/results-coordination.md` | `docs/results-data/coordination-8seed.json`, `coordination-stats.json`, the two team training curves |
+
+Not backed by a data file, and said so on the page: the seed-42 table in `docs/results-v2.md` (the
+second-attempt checkpoints are not wired into `evaluate_all.py`, so those four columns come from
+`python -m rltsc.run` and are not committed as rows). The tables in `docs/explainability.md`,
+`docs/explainability-dqn.md` and `docs/decision-trace.md` are written directly into those pages by
+`scripts/explain.py`, `scripts/explain_dqn.py` and `scripts/decision_trace.py`; they are
+regenerated, not read from a rows file. The three-line printout of `scripts/ablation_check.py` is
+likewise a script output. The multiseed, coupled, divergence, varying, ablation and seed42-44 files were regenerated
+from the committed checkpoints with the commands on each page and reproduce every printed figure.
+
+Every figure is drawn by a script in `scripts/`.
 
 ## 4. Demonstration
 
 | Requirement | Where it is |
 | --- | --- |
 | A working demonstration of the system | `gui/index.html` (an interactive replay of a recorded episode for three controllers), `scripts/reproduce.py` (the whole pipeline in one command) |
-| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
+| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4` (20 s, 120 frames, one per decision), made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
 | Demonstration of the two RL techniques | `docs/demo.mp4` (fixed time, PPO and DQN on the same traffic, then an explanation of one decision) |
 | Demonstration of the evaluation and XAI components | `docs/demo-explanation.mp4` (`scripts/demo_explanation.py`), the evaluation figures, and the replay page's explanation panel |
 

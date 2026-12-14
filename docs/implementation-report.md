@@ -224,7 +224,7 @@ it in appendix K and `docs/results-data/skip-sweep.json`):
 | heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 43.71 ± 2.73 |
 | asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 43.35 ± 2.42 |
 
-Skipping an empty protected left turn is worth 13 to 20 s per vehicle, so the environment now contains
+Skipping an empty protected left turn is worth 14.5 to 19.8 s per vehicle, so the environment now contains
 a decision that depends on the state. A three-line rule reading the same observation takes it. PPO does
 not: three variants (trained on moderate demand, trained on a four-profile mix, and with the team
 reward) all never skip, and a counterfactual probe that replaces the skipped movement's demand moves
@@ -349,7 +349,7 @@ README's timing note, not estimates: 2.4 s for the checks, and 1.4 s per trainin
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
 
-**Scripts that are not in the one-command run.** `scripts/reproduce.py` calls most of the scripts; four
+**Scripts that are not in the one-command run.** `scripts/reproduce.py` calls most of the scripts; five
 are called by nothing, and each of them produced a file that is committed:
 
 | Script | What it produced |
@@ -357,6 +357,7 @@ are called by nothing, and each of them produced a file that is committed:
 | `scripts/plot_network.py` | `docs/network.png`, the drawing of the 2 x 2 grid that the README shows |
 | `scripts/demo_two_agents.py` | `docs/demo-two-agents.mp4` |
 | `scripts/demo_explanation.py` | `docs/demo-explanation.mp4` |
+| `scripts/demo_two_agents_learned.py` | `docs/demo-two-agents-learned.mp4` |
 | `scripts/capture_run.py` | frames of an episode from `sumo-gui`, written to `docs/frames` (not committed) |
 
 `docs/demo.mp4` has no script that writes it end to end: the footage is frames drawn by
@@ -393,13 +394,13 @@ reading the rest of the report.
 | Environment: per-junction observation, two actions, safety limits | built, `scripts/check_environment.py` passes |
 | Six demand profiles, two of them changing inside the episode (`surge`, `flip`) | built |
 | Controllers: fixed-time, fixed-short, minimum-cycle, queue-pressure, random, PPO, DQN | built |
-| Training: PPO and DQN, ten PPO checkpoints and one DQN checkpoint | built, `checkpoints/`: the moderate and varying-demand policies, the two second-attempt policies, the no-neighbours ablation policy, the coupled shared policy and four per-junction coupled policies |
+| Training: PPO and DQN, 13 PPO checkpoints and 2 DQN checkpoints | built, `checkpoints/`: PPO for the moderate and varying-demand policies, the two second-attempt policies, the no-neighbours ablation policy, the coupled shared policy and its four per-junction policies, and the three skipping-action-space policies (`ppo-skip`, `ppo-skip-mixed`, `ppo-skip-mixed-team`); DQN for the moderate profile and for the skipping action space (`dqn-moderate`, `dqn-skip`) |
 | Evaluation method 1: paired multi-seed comparison | built, `evaluate_all.py`, five seeds |
 | Evaluation method 2: coordination ablation | built, `ablation_check.py` |
 | Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
-| Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
+| Demonstration recordings | built, four: `demo.mp4` (33 s: fixed, PPO, DQN and an explanation), `demo-two-agents.mp4` (16 s: two agents on screen under the queue-pressure rule, then an evaluation run), `demo-explanation.mp4` (13 s: integrated gradients built up for one PPO decision) and `demo-two-agents-learned.mp4` (20 s: two agents under the learned DQN skipping policy, 73 of 180 decisions different) |
 | Written report and thirteen appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |

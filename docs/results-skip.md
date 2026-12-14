@@ -53,7 +53,7 @@ identical to the `PPO skip` column on every seed, so they are not repeated.
 
 ## Finding 1: the environment is no longer degenerate
 
-Skipping a protected left turn that nobody is waiting at is worth 13 to 20 seconds per vehicle
+Skipping a protected left turn that nobody is waiting at is worth 14.5 to 19.8 seconds per vehicle
 against the shortest legal cycle, on every profile, in every seed. That is a state-dependent
 decision with a large payoff, which the main study did not contain: there, the shortest cycle
 was the best available answer and no policy could gain by looking at the traffic.

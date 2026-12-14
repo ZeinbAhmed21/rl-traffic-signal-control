@@ -249,7 +249,7 @@ it in appendix K and `docs/results-data/skip-sweep.json`):
 | heavy | 91.93 ± 3.74 | 62.95 ± 6.03 | **43.73 ± 2.13** | 62.95 ± 6.03 | 43.71 ± 2.73 |
 | asymmetric | 86.71 ± 2.14 | 57.05 ± 1.37 | **39.63 ± 3.48** | 57.05 ± 1.37 | 43.35 ± 2.42 |
 
-Skipping an empty protected left turn is worth 13 to 20 s per vehicle, so the environment now contains
+Skipping an empty protected left turn is worth 14.5 to 19.8 s per vehicle, so the environment now contains
 a decision that depends on the state. A three-line rule reading the same observation takes it. PPO does
 not: three variants (trained on moderate demand, trained on a four-profile mix, and with the team
 reward) all never skip, and a counterfactual probe that replaces the skipped movement's demand moves
@@ -374,7 +374,7 @@ README's timing note, not estimates: 2.4 s for the checks, and 1.4 s per trainin
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
 
-**Scripts that are not in the one-command run.** `scripts/reproduce.py` calls most of the scripts; four
+**Scripts that are not in the one-command run.** `scripts/reproduce.py` calls most of the scripts; five
 are called by nothing, and each of them produced a file that is committed:
 
 | Script | What it produced |
@@ -382,6 +382,7 @@ are called by nothing, and each of them produced a file that is committed:
 | `scripts/plot_network.py` | `docs/network.png`, the drawing of the 2 x 2 grid that the README shows |
 | `scripts/demo_two_agents.py` | `docs/demo-two-agents.mp4` |
 | `scripts/demo_explanation.py` | `docs/demo-explanation.mp4` |
+| `scripts/demo_two_agents_learned.py` | `docs/demo-two-agents-learned.mp4` |
 | `scripts/capture_run.py` | frames of an episode from `sumo-gui`, written to `docs/frames` (not committed) |
 
 `docs/demo.mp4` has no script that writes it end to end: the footage is frames drawn by
@@ -418,13 +419,13 @@ reading the rest of the report.
 | Environment: per-junction observation, two actions, safety limits | built, `scripts/check_environment.py` passes |
 | Six demand profiles, two of them changing inside the episode (`surge`, `flip`) | built |
 | Controllers: fixed-time, fixed-short, minimum-cycle, queue-pressure, random, PPO, DQN | built |
-| Training: PPO and DQN, ten PPO checkpoints and one DQN checkpoint | built, `checkpoints/`: the moderate and varying-demand policies, the two second-attempt policies, the no-neighbours ablation policy, the coupled shared policy and four per-junction coupled policies |
+| Training: PPO and DQN, 13 PPO checkpoints and 2 DQN checkpoints | built, `checkpoints/`: PPO for the moderate and varying-demand policies, the two second-attempt policies, the no-neighbours ablation policy, the coupled shared policy and its four per-junction policies, and the three skipping-action-space policies (`ppo-skip`, `ppo-skip-mixed`, `ppo-skip-mixed-team`); DQN for the moderate profile and for the skipping action space (`dqn-moderate`, `dqn-skip`) |
 | Evaluation method 1: paired multi-seed comparison | built, `evaluate_all.py`, five seeds |
 | Evaluation method 2: coordination ablation | built, `ablation_check.py` |
 | Explainability: permutation importance and integrated gradients, for PPO and for DQN | built, two pages |
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
-| Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
+| Demonstration recordings | built, four: `demo.mp4` (33 s: fixed, PPO, DQN and an explanation), `demo-two-agents.mp4` (16 s: two agents on screen under the queue-pressure rule, then an evaluation run), `demo-explanation.mp4` (13 s: integrated gradients built up for one PPO decision) and `demo-two-agents-learned.mp4` (20 s: two agents under the learned DQN skipping policy, 73 of 180 decisions different) |
 | Written report and thirteen appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
@@ -519,7 +520,8 @@ between any two of them is 0.56 to 0.59, and each was trained for 110 episodes.
 
 ## Results
 
-Three seeds, 900 s episodes, measured over the last 600 s.
+Three seeds, 900 s episodes, measured over the last 600 s. Source: `docs/results-data/coupled.json`
+(18 episodes: 6 controllers x 3 seeds, with the per-instant divergence share for each).
 
 | Controller | Waiting time (s/veh) | Per seed | Mean queue | Instants where the four junctions differed |
 | --- | --- | --- | --- | --- |
@@ -568,7 +570,7 @@ learning, is what produces identical behaviour.
 **How far that reaches, measured.** Agreement is what these controllers do on this program; it is not
 what four independent agents have to do. The same measure on the loose grid, with the same code and
 the same 121 decision instants per episode, gives 0.0% for the fixed plan, the minimum cycle and the
-shared PPO policy, and **100%** for the DQN policy in all five seeds (`runs/divergence-symmetric.json`,
+shared PPO policy, and **100%** for the DQN policy in all five seeds (`docs/results-data/divergence-symmetric.json`,
 written by `python scripts/evaluate_coupled.py --network grid2x2 --profile moderate --controllers
 fixed,min-cycle,pressure,ppo,dqn --seeds 1,2,3,4,5`):
 four junctions serving four different stages at every instant of every episode. That policy is also
@@ -620,7 +622,7 @@ python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.
     --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
 python -m rltsc.train --profile coupled --network grid2x2-short --spillback 0,0.5,1,2 --per-agent \
     --episodes 110 --checkpoint checkpoints/ppo-coupled.pt
-python scripts/evaluate_coupled.py --seeds 1,2,3 --out runs/coupled.json
+python scripts/evaluate_coupled.py --seeds 1,2,3 --out docs/results-data/coupled.json
 python scripts/plot_coupled.py
 ```
 
@@ -725,6 +727,10 @@ controllers. Every controller gets the same vehicles for a given seed, so the se
 900 s simulated, measured over the last 600 s. Values are mean and standard deviation over the
 5 seeds.
 
+Source: `docs/results-data/multiseed.json` (60 episodes: 3 controllers x 4 profiles x 5 seeds, written by
+`python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers fixed,ppo,dqn --out docs/results-data/multiseed.json`).
+Every table in method 1, including the paired differences below, is computed from those rows.
+
 ## Mean waiting time [s per vehicle]
 
 | Profile | fixed-time | PPO | DQN |
@@ -791,7 +797,9 @@ the budget was enough to make the two algorithms look equal.
 
 The same PPO algorithm and training recipe, but with the four neighbouring-queue entries of the
 observation zeroed, so each junction sees only its own approaches. 95 training episodes against 110
-for the full policy, evaluated on the same five seeds and the same demand as everything above.
+for the full policy, evaluated on the same five seeds and the same demand as everything above. The 20 episodes are in
+`docs/results-data/ablation.json`; its waiting times equal the PPO rows of `docs/results-data/multiseed.json` exactly.
+The three checks in the table below are printed by `scripts/ablation_check.py`, which writes no data file.
 
 ## Result
 
@@ -827,7 +835,7 @@ Reproduce:
 
 ```bash
 python -m rltsc.train --profile moderate --episodes 95 --no-neighbours --checkpoint checkpoints/ppo-no-neighbours.pt
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out runs/ablation.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --controllers ppo-ablation --out docs/results-data/ablation.json
 python scripts/ablation_check.py
 ```
 
@@ -842,7 +850,8 @@ python scripts/ablation_check.py
 
 One shared policy across the four junctions, trained on the moderate profile only and then
 evaluated unchanged on all four profiles. Both controllers get the same demand for a given
-seed, so the vehicles are identical. 900 s simulated, measured over the last 600 s. Bold is PPO.
+seed, so the vehicles are identical. 900 s simulated, measured over the last 600 s. Bold is PPO. Source for every seed below: `docs/results-data/seed42-44.json`
+(`python scripts/evaluate_all.py --seeds 42,43,44 --controllers fixed,ppo,dqn,min-cycle --out docs/results-data/seed42-44.json`).
 
 ## Seed 42
 
@@ -898,7 +907,8 @@ on the loose grid. See [the coupled-network analysis](coupled-network.md) for th
 
 Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so
 the three controllers see identical traffic. Waiting time in seconds per vehicle, 900 s simulated
-and measured over the last 600 s.
+and measured over the last 600 s. Source for every seed below:
+`docs/results-data/seed42-44.json`, the same file as the PPO page.
 
 ## Waiting time
 
@@ -1007,6 +1017,10 @@ PPO was retrained from scratch for 110 episodes on the moderate profile for each
 
 ## Waiting time, s per vehicle, seed 42
 
+These four columns are single-seed output of `python -m rltsc.run` (see Reproduce) and of the saturation
+check. They are not committed as rows in `docs/results-data/`: `evaluate_all.py` has no entry for the two
+second-attempt checkpoints, so this table has no data file behind it.
+
 | Profile | fixed-long | fixed-short | PPO cost 0.3 | PPO cost 1.5 |
 | --- | --- | --- | --- | --- |
 | low | 82.49 | 67.53 | 67.53 | 67.53 |
@@ -1079,6 +1093,11 @@ scratch on these two profiles for 110 episodes, alternating between them.
 
 ## Waiting time, s per vehicle, mean ± standard deviation over five seeds
 
+Sources, all in `docs/results-data/`: `varying.json` (fixed-long, fixed-short and PPO, 30 episodes),
+`varying-pressure.json` (pressure margin 3, 10 episodes), `varying-pressure-margin1.json` and
+`varying-pressure-margin6.json` (the other two margins, 10 episodes each). The pressure columns are the
+five-seed mean; the spread was not printed here and is in the files.
+
 | Profile | fixed-long | fixed-short | PPO (trained on varying) | pressure margin 1 | margin 3 | margin 6 |
 | --- | --- | --- | --- | --- | --- | --- |
 | surge | 88.6 ± 0.9 | 71.3 ± 1.4 | 71.3 ± 1.4 | 111.7 | 127.7 | 127.7 |
@@ -1119,8 +1138,10 @@ control.
 
 ```bash
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out runs/varying.json
-python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out runs/varying-pressure.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers fixed,min-cycle,ppo-varying --min-green 18 --out docs/results-data/varying.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 3 --min-green 18 --out docs/results-data/varying-pressure.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 1 --min-green 18 --out docs/results-data/varying-pressure-margin1.json
+python scripts/evaluate_all.py --seeds 1,2,3,4,5 --profiles surge,flip --controllers pressure --pressure-margin 6 --min-green 18 --out docs/results-data/varying-pressure-margin6.json
 python scripts/saturation_check.py --checkpoint checkpoints/ppo-varying.pt --min-green 18 --profiles surge,flip
 ```
 
@@ -1317,7 +1338,8 @@ stage and a 52 s cycle.
 
 If that reading is right, a hand-written controller with no learning at all, which simply asks to
 switch every time, must reproduce the learned policy exactly. `MinimumCycleController` in
-`rltsc/controllers.py` is three lines. Waiting time in seconds per vehicle:
+`rltsc/controllers.py` is three lines. Waiting time in seconds per vehicle (rows: `docs/results-data/seed42-44.json`,
+which also holds seed 44, where the two are identical as well):
 
 | Seed | Profile | PPO policy | Hand-written minimum cycle | |
 | --- | --- | --- | --- | --- |
@@ -1432,7 +1454,7 @@ identical to the `PPO skip` column on every seed, so they are not repeated.
 
 ## Finding 1: the environment is no longer degenerate
 
-Skipping a protected left turn that nobody is waiting at is worth 13 to 20 seconds per vehicle
+Skipping a protected left turn that nobody is waiting at is worth 14.5 to 19.8 seconds per vehicle
 against the shortest legal cycle, on every profile, in every seed. That is a state-dependent
 decision with a large payoff, which the main study did not contain: there, the shortest cycle
 was the best available answer and no policy could gain by looking at the traffic.
@@ -1620,7 +1642,7 @@ README.
 | At least two intelligent agents interacting with the environment | Four agents, one per junction, in `rltsc/env.py`; the environment exposes `agents`, `step`, `reset` and per-agent observations, rewards and legal actions |
 | The role and responsibility of each agent | `docs/final-report.md` section 2 and 3: one agent per signalised junction, responsible for that junction's green stages only, with no authority over its neighbours |
 | State space, action space and reward function per agent | `rltsc/env.py` (`observation_layout`, `action_size`, `legal_actions`, `_reward`), `rltsc/signals.py` (the stage program and the safety limits), summarised in `docs/final-report.md` section 2 |
-| How the agents interact, cooperate, compete or decide independently | `docs/coupled-network.md` (interaction through spillback, measured), `docs/results-coordination.md` (a shared team reward against independent rewards, measured), `docs/results-skip.md` (four agents deciding differently under one learned policy) |
+| How the agents interact, cooperate, compete or decide independently | `docs/coupled-network.md` (interaction through spillback, measured), `docs/results-coordination.md` (a shared team reward against independent rewards, measured), `docs/results-data/divergence-symmetric.json`, written by `scripts/evaluate_coupled.py` and reported in `docs/coupled-network.md` (four junctions serving different stages in 100% of decision instants under the learned DQN policy, 0% under the shared PPO policy) |
 
 ## B. Reinforcement learning techniques
 
@@ -1635,7 +1657,7 @@ README.
 | Requirement | Where it is |
 | --- | --- |
 | At least two evaluation methods | (1) the paired multi-seed comparison in `scripts/evaluate_all.py` with the statistics in `scripts/paired_stats.py`; (2) the coordination ablation in `scripts/ablation_check.py`; plus the saturation and counterfactual probes in `scripts/saturation_check.py` and `scripts/state_dependence.py` |
-| Quantitative results and the significance of each method | `docs/evaluation-comparison.md` and `docs/results-coordination.md`; the raw rows behind every table are in `docs/results-data/` |
+| Quantitative results and the significance of each method | `docs/evaluation-comparison.md` (rows: `docs/results-data/multiseed.json`, `ablation.json`) and `docs/results-coordination.md` (rows: `coordination-8seed.json`); see the table-by-table list under section 3 for the rest |
 
 ## D. Explainable AI
 
@@ -1678,15 +1700,34 @@ The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md`
 | Evidence of the agents' interaction and decision-making | `docs/coupled-network.md`, `docs/decision-trace.md`, `docs/results-coordination.md`, `docs/results-skip.md` |
 | Examples of the explanations | `docs/importance.png`, `docs/importance-dqn.png`, `docs/attribution.png`, `docs/attribution-dqn.png`, `docs/explanation-panel.png`, and the replay page's explanation panel |
 
-Every table in `docs/` names the file in `docs/results-data/` it was built from, and every
-figure names the script that draws it.
+Which committed file each table in `docs/` was built from:
+
+| Page | Rows behind its tables |
+| --- | --- |
+| `docs/evaluation-comparison.md` | `docs/results-data/multiseed.json` (method 1), `docs/results-data/ablation.json` (method 2 sweep) |
+| `docs/results-ppo.md`, `docs/results-dqn.md`, `docs/what-the-policy-learned.md` | `docs/results-data/seed42-44.json` |
+| `docs/coupled-network.md` | `docs/results-data/coupled.json`, `docs/results-data/divergence-symmetric.json` |
+| `docs/results-varying-demand.md` | `docs/results-data/varying.json`, `varying-pressure.json`, `varying-pressure-margin1.json`, `varying-pressure-margin6.json` |
+| `docs/results-skip.md` | `docs/results-data/skip-sweep.json`, `state-dependence-skip-mixed.json`, `state-dependence-dqn-skip.json`, `state-dependence-ppo.json`, the `*-training.csv` files |
+| `docs/results-coordination.md` | `docs/results-data/coordination-8seed.json`, `coordination-stats.json`, the two team training curves |
+
+Not backed by a data file, and said so on the page: the seed-42 table in `docs/results-v2.md` (the
+second-attempt checkpoints are not wired into `evaluate_all.py`, so those four columns come from
+`python -m rltsc.run` and are not committed as rows). The tables in `docs/explainability.md`,
+`docs/explainability-dqn.md` and `docs/decision-trace.md` are written directly into those pages by
+`scripts/explain.py`, `scripts/explain_dqn.py` and `scripts/decision_trace.py`; they are
+regenerated, not read from a rows file. The three-line printout of `scripts/ablation_check.py` is
+likewise a script output. The multiseed, coupled, divergence, varying, ablation and seed42-44 files were regenerated
+from the committed checkpoints with the commands on each page and reproduce every printed figure.
+
+Every figure is drawn by a script in `scripts/`.
 
 ## 4. Demonstration
 
 | Requirement | Where it is |
 | --- | --- |
 | A working demonstration of the system | `gui/index.html` (an interactive replay of a recorded episode for three controllers), `scripts/reproduce.py` (the whole pipeline in one command) |
-| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4`, made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
+| Demonstration of at least two agents | `docs/demo-two-agents-learned.mp4` (20 s, 120 frames, one per decision), made by `scripts/demo_two_agents_learned.py`: it runs the learned DQN policy with stage skipping and records two junctions deciding for themselves, which take different actions in 73 of 180 decisions |
 | Demonstration of the two RL techniques | `docs/demo.mp4` (fixed time, PPO and DQN on the same traffic, then an explanation of one decision) |
 | Demonstration of the evaluation and XAI components | `docs/demo-explanation.mp4` (`scripts/demo_explanation.py`), the evaluation figures, and the replay page's explanation panel |
 

@@ -54,7 +54,7 @@ The numbers below are correct; the interpretation has to include those two pages
 **A fourth attempt changed the action space instead of the reward**, and its result is different in
 kind. A third action lets a controller skip the next green stage, four observation entries say whether
 the protected left turn it would serve has anyone waiting, and the reward can be mixed with the
-network's mean. Skipping an empty left turn is then worth 13 to 20 s per vehicle, and the learned
+network's mean. Skipping an empty left turn is then worth 14.5 to 19.8 s per vehicle, and the learned
 policies part company: PPO still never skips (0.0% of decisions, and a counterfactual probe moves none
 of them), while DQN skips 7.4% and moves 29.5% under the same probe, beating the minimum cycle on all
 four profiles. [results-skip.md](docs/results-skip.md) has the table and the reading: the failure is in
@@ -89,14 +89,14 @@ on a slide, and `deck/README.md` gives the rebuild command.
 
 ## The demonstration recordings
 
-Three short recordings are in `docs/`, and the repository also holds the script that makes each one:
+Four short recordings are in `docs/`, and the repository also holds the script that makes each one:
 
 | File | Length | What it shows | Made by |
 | --- | --- | --- | --- |
 | `docs/demo.mp4` | 33 s | the same traffic under the fixed-time plan, PPO and DQN, then an explanation of one decision | frames drawn by `scripts/render_run.py`, joined with ffmpeg; the opening and closing cards were assembled separately, so no committed script writes this file end to end |
 | `docs/demo-two-agents.mp4` | 16 s | two junctions, J00 and J10, deciding separately under the queue-pressure rule, then an evaluation run | `scripts/demo_two_agents.py` |
 | `docs/demo-explanation.mp4` | 13 s | integrated gradients built up entry by entry for a decision the PPO policy actually took | `scripts/demo_explanation.py` |
-| `docs/demo-two-agents-learned.mp4` | 40 s | two junctions deciding separately under the learned DQN policy with stage skipping, each frame drawn from the running simulation with both agents' choices on screen; they take different actions in 73 of 180 decisions | `scripts/demo_two_agents_learned.py` |
+| `docs/demo-two-agents-learned.mp4` | 20 s | two junctions deciding separately under the learned DQN policy with stage skipping, each frame drawn from the running simulation with both agents' choices on screen, one frame per decision over the 600 s the episode is measured; they take different actions in 73 of 180 decisions | `scripts/demo_two_agents_learned.py` |
 
 `scripts/capture_run.py` is the other recording tool: it captures frames of an episode from `sumo-gui`
 into `docs/frames`, which is not committed. The two `demo_*.py` scripts and `capture_run.py` need

@@ -7,7 +7,8 @@
 
 One shared policy across the four junctions, trained on the moderate profile only and then
 evaluated unchanged on all four profiles. Both controllers get the same demand for a given
-seed, so the vehicles are identical. 900 s simulated, measured over the last 600 s. Bold is PPO.
+seed, so the vehicles are identical. 900 s simulated, measured over the last 600 s. Bold is PPO. Source for every seed below: `docs/results-data/seed42-44.json`
+(`python scripts/evaluate_all.py --seeds 42,43,44 --controllers fixed,ppo,dqn,min-cycle --out docs/results-data/seed42-44.json`).
 
 ## Seed 42
 
