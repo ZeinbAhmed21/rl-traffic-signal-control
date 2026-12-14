@@ -4,11 +4,16 @@ Final report, Phase 2 and Phase 3.
 
 Faculty of Computers and Information, Helwan National University.
 
-| | |
+| Team member | Student ID |
 | --- | --- |
-| Team member | Zeinab Ahmed (931230127) |
+| ابراهيم حمدى ابراهيم محمد | 931230009 |
+| زينب احمد انور خليل | 931230127 |
+| احمد رجب صابر عبدالجليل | 931230026 |
+| افنان محمد امين سعد | 931250541 |
+
+| Project details | |
+| --- | --- |
 | Repository | https://github.com/ZeinbAhmed21/rl-traffic-signal-control |
-| Code state | `main`; each change is a pull request with its own history |
 | Simulation | SUMO 1.29, 2 x 2 grid, four signalised junctions |
 
 This document is the implementation report followed by its appendices. The main report is the
@@ -32,7 +37,13 @@ with the agents observing their own approaches and selected neighbouring queues.
 compare a learned controller against a fixed-time plan on waiting time, queue length, throughput and
 travel time, and to explain what the learned policy responds to.
 
-## 2. The environment
+## 2. System architecture and environment
+
+SUMO simulates the vehicles and signal programs. At each decision interval, the TraCI environment
+returns one observation and a legal-action set per junction. The selected controller proposes one
+action per junction, the environment applies the signal timing rules and computes rewards, and the
+evaluation scripts summarize SUMO trip records and sampled queues. The XAI scripts replay trained
+policies and use the resulting decision observations as explanation inputs.
 
 **Network.** Four four-way junctions 400 m apart, two lanes per direction at 50 km/h, eight external
 entry and exit legs. The network and its signal programs are committed, so nothing has to be
@@ -90,7 +101,7 @@ records, mean queue length from sampling the signalised approach lanes every dec
 throughput from the trips finished inside the measured window. A 900 s episode is measured over its
 last 600 s, so the numbers describe steady traffic rather than an empty grid.
 
-## 3. Controllers
+## 3. Controllers and learning algorithms
 
 | Controller | Description |
 | --- | --- |
@@ -99,6 +110,12 @@ last 600 s, so the numbers describe steady traffic rather than an empty grid.
 | minimum-cycle | the same thing as a three-line reference controller, used to identify degenerate policies |
 | PPO | one shared actor-critic network, clipped objective, generalised advantage estimation, masked actions |
 | DQN | one shared Q-network, replay buffer, target network, epsilon-greedy, masked behaviour and targets |
+
+PPO collects trajectories from all four junctions using a shared actor and critic. The critic
+estimates returns, and the actor updates with the clipped probability-ratio objective using
+generalized advantage estimates. DQN stores local junction transitions in replay memory and learns
+action values against a periodically updated target network. Both policies choose actions for each
+junction separately and apply the same legal-action rules.
 
 ## 4. Evaluation method 1: paired multi-seed comparison
 
@@ -289,15 +306,16 @@ queue-pressure rule in the same episode they diverged in 75 of 120. Independent 
 ## 10. Running it
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python scripts/check_environment.py                       # checks, about ten seconds
 python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
 python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt --profiles low,moderate,heavy,asymmetric --seed 42
 python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
-python scripts/explain.py                                 # the two explanations
+python scripts/explain.py                                 # both XAI methods for PPO
+python scripts/explain_dqn.py                             # both XAI methods for DQN
 python scripts/ablation_check.py                          # the ablation check
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
-python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
 python gui/build_page.py && python -m http.server 8000 --directory gui   # the replay page
 ```
@@ -356,13 +374,13 @@ reading the rest of the report.
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
-**Not done, in the order it costs marks.**
+**Submission items to confirm.**
 
-1. The team is four names in the Phase 1 submission where the brief asks for six.
-2. The written roles-and-responsibilities statement for the four agents is thin: the report explains
-   what each agent does mechanically, not who was responsible for what in the team.
-3. The course submission form is filled in by the author, not by the repository, so nothing here can
-   stand in for it.
+1. The Phase 1 proposal lists four students. The course brief requires six, so the team roster
+   needs to be confirmed with the instructor before submission.
+2. The brief requires one shared Google Drive link with separate Phase 1, Phase 2 and Phase 3
+   folders. The Phase 2 folder should hold the implementation report, source, results and demo.
+   The Phase 3 folder should hold the final implementation, final report and remaining deliverables.
 
 **What would strengthen the result rather than pad it.** A third seed set on the first comparison,
 and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the
@@ -760,14 +778,13 @@ python scripts/ablation_check.py
 ```
 
 
-## Appendix D: > **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
+## Appendix D: PPO against the fixed-time baseline
 
 > **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
 > policies ask to switch at every decision, which makes them the shortest legal cycle; a
 > hand-written controller reproduces their numbers exactly. The measurements here are correct,
 > the interpretation is not complete without that page.
 
-# PPO against the fixed-time baseline
 
 One shared policy across the four junctions, trained on the moderate profile only and then
 evaluated unchanged on all four profiles. Both controllers get the same demand for a given
@@ -820,15 +837,10 @@ python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric 
 ```
 
 
+## Appendix E: DQN against the fixed-time baseline and PPO
 
-## Appendix E: > **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
-
-> **Read [what-the-policy-learned.md](what-the-policy-learned.md) with this page.** The learned
-> policies ask to switch at every decision, which makes them the shortest legal cycle; a
-> hand-written controller reproduces their numbers exactly. The measurements here are correct,
-> the interpretation is not complete without that page.
-
-# DQN against the fixed-time baseline and PPO
+The shared PPO policy reproduces the shortest legal cycle. DQN exhibits a different signal pattern
+on the loose grid. See [the coupled-network analysis](coupled-network.md) for the measured divergence.
 
 Same environment, same observation, same two actions, same demand seeds as the PPO comparison, so
 the three controllers see identical traffic. Waiting time in seconds per vehicle, 900 s simulated
@@ -917,11 +929,10 @@ vehicle or more, and DQN does it with a simpler algorithm and a much smaller net
 ## Reproduce
 
 ```bash
-python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```
-
 
 
 ## Appendix F: Second attempt: a realistic minimum green and a switching cost
@@ -1070,7 +1081,7 @@ responds to; neither proves what would happen in the world if a value changed.
 Each observation entry is shuffled across 250 real decisions taken under moderate
 demand, 20 times, and the change in the probability of switching is recorded.
 
-| Observation entry | Mean change in P(switch) | Share of decisions whose action flipped |
+| Observation entry | Mean change in P(switch) | Share of model preferences flipped |
 | --- | --- | --- |
 | stage_0 | 0.0067 | 0.0% |
 | stage_1 | 0.0060 | 0.0% |
@@ -1100,23 +1111,23 @@ and the neighbouring queues last.
 
 ## Method 2: integrated gradients on two decisions
 
-The chosen action's score is attributed to the observation entries, with the empty junction as
-the baseline. Positive contributions push towards the action that was taken, negative ones away
+The examples come from steps where both actions were legal. Integrated gradients explains
+the score of the action issued by the controller, using an empty junction as the baseline.
 
 ![attribution](attribution.png)
 
 ### least likely to switch, moderate demand
 
 - decision: **switch to the next green stage** (probability of switching 0.95)
-- stage_3: 1.00
-- green_elapsed: 0.12
-- neighbour_1_outgoing_queue: 0.10
+- stage_2: 1.00
+- green_elapsed: 0.20
+- neighbour_0_outgoing_queue: 0.10
 
 | Entry | Value | Attribution |
 | --- | --- | --- |
-| stage_3 | 1.00 | +0.128 |
-| green_elapsed | 0.12 | +0.015 |
-| neighbour_1_outgoing_queue | 0.10 | +0.013 |
+| stage_2 | 1.00 | +0.126 |
+| green_elapsed | 0.20 | +0.025 |
+| neighbour_0_outgoing_queue | 0.10 | +0.013 |
 | queue_north | 0.00 | +0.000 |
 | queue_east | 0.00 | +0.000 |
 | queue_south | 0.00 | +0.000 |
@@ -1126,29 +1137,30 @@ the baseline. Positive contributions push towards the action that was taken, neg
 ### most likely to switch, heavy demand
 
 - decision: **switch to the next green stage** (probability of switching 0.97)
-- queue_east: 0.10
-- queue_south: 2.50
-- queue_west: 0.30
-- waiting_east: 0.03
+- queue_north: 0.30
+- queue_east: 0.50
+- queue_south: 2.20
+- queue_west: 0.20
+- waiting_north: 0.47
+- waiting_east: 1.43
 - waiting_south: 3.00
-- waiting_west: 0.27
-- stage_0: 1.00
-- green_elapsed: 0.03
-- neighbour_0_incoming_queue: 1.25
-- neighbour_0_outgoing_queue: 1.00
-- neighbour_1_incoming_queue: 0.15
-- neighbour_1_outgoing_queue: 0.05
+- waiting_west: 0.20
+- stage_2: 1.00
+- green_elapsed: 0.20
+- neighbour_0_incoming_queue: 1.10
+- neighbour_0_outgoing_queue: 0.80
+- neighbour_1_incoming_queue: 0.10
 
 | Entry | Value | Attribution |
 | --- | --- | --- |
-| waiting_south | 3.00 | +0.167 |
-| queue_south | 2.50 | +0.139 |
-| neighbour_0_incoming_queue | 1.25 | +0.070 |
-| stage_0 | 1.00 | +0.056 |
-| neighbour_0_outgoing_queue | 1.00 | +0.056 |
-| queue_west | 0.30 | +0.017 |
-| waiting_west | 0.27 | +0.015 |
-| neighbour_1_incoming_queue | 0.15 | +0.008 |
+| waiting_south | 3.00 | +0.163 |
+| queue_south | 2.20 | +0.119 |
+| waiting_east | 1.43 | +0.078 |
+| neighbour_0_incoming_queue | 1.10 | +0.060 |
+| stage_2 | 1.00 | +0.054 |
+| neighbour_0_outgoing_queue | 0.80 | +0.043 |
+| queue_east | 0.50 | +0.027 |
+| waiting_north | 0.47 | +0.025 |
 
 ## Reading of the two methods
 
@@ -1159,9 +1171,7 @@ for the measurement that shows this and what it means for the comparison.
 Within that saturated decision, the entries the network responds to most are stage_0, stage_1, stage_2.
 Shuffling stage_0 alone changes the probability of switching by 0.007 on average and flips 0.0% of the decisions, while the neighbouring-queue entries sit at the bottom of the table, which is the same finding as the coordination ablation in [evaluation-comparison.md](evaluation-comparison.md).
 
-The attribution panels show the same story per decision: the calm state stays on keep because its
-queues and waiting times are small, and the congested state switches because its queues and waiting
-times are large, with the current stage and elapsed green time pushing the other way.
+The two local examples show how feature contributions can vary across states even when the controller chooses the same action.
 
 
 ## Appendix I: Explaining the DQN policy
@@ -1174,59 +1184,61 @@ techniques have explanations of actual decisions. Association, not causation.
 Each entry is shuffled across 250 real decisions taken under moderate demand, 20 times,
 and the change in Q(switch) - Q(keep) is recorded.
 
-| Observation entry | Mean change in margin | Share of decisions flipped |
+| Observation entry | Mean change in margin | Share of model preferences flipped |
 | --- | --- | --- |
-| green_elapsed | 0.1335 | 9.2% |
-| waiting_west | 0.0636 | 6.2% |
-| stage_1 | 0.0554 | 1.9% |
-| stage_3 | 0.0398 | 4.6% |
-| stage_0 | 0.0374 | 9.1% |
-| waiting_east | 0.0368 | 4.3% |
-| waiting_north | 0.0343 | 3.0% |
-| queue_west | 0.0327 | 6.7% |
-| waiting_south | 0.0309 | 3.1% |
-| queue_east | 0.0292 | 4.7% |
-| stage_2 | 0.0252 | 3.7% |
-| queue_north | 0.0221 | 2.1% |
-| queue_south | 0.0165 | 0.9% |
-| neighbour_1_outgoing_queue | 0.0117 | 2.1% |
-| neighbour_1_incoming_queue | 0.0114 | 1.7% |
-| neighbour_0_outgoing_queue | 0.0111 | 1.6% |
-| neighbour_0_incoming_queue | 0.0093 | 1.7% |
+| green_elapsed | 0.1465 | 8.0% |
+| stage_1 | 0.1258 | 2.9% |
+| stage_2 | 0.1024 | 9.5% |
+| stage_0 | 0.0866 | 6.7% |
+| stage_3 | 0.0752 | 3.2% |
+| waiting_south | 0.0512 | 5.5% |
+| waiting_north | 0.0458 | 2.6% |
+| waiting_west | 0.0375 | 4.4% |
+| waiting_east | 0.0359 | 4.1% |
+| queue_north | 0.0350 | 4.8% |
+| queue_east | 0.0315 | 4.2% |
+| neighbour_1_incoming_queue | 0.0274 | 4.3% |
+| queue_south | 0.0255 | 2.4% |
+| queue_west | 0.0251 | 3.8% |
+| neighbour_0_outgoing_queue | 0.0181 | 2.8% |
+| neighbour_1_outgoing_queue | 0.0106 | 2.3% |
+| neighbour_0_incoming_queue | 0.0086 | 0.9% |
 
 ![importance](importance-dqn.png)
 
 ## Method 2: integrated gradients on two decisions
 
+Both actions were legal at the sampled steps. The attribution targets the Q-value of the
+action issued by the controller.
+
 ![attribution](attribution-dqn.png)
 
 ### least likely to switch, moderate demand
 
-- chosen action: **keep**, Q-value margin -0.254
-- stage_0: value 1.00, attribution -5.108
-- green_elapsed: value 0.03, attribution -0.170
+- chosen action: **keep**, Q-value margin -0.144
+- stage_2: value 1.00, attribution -3.850
+- green_elapsed: value 0.20, attribution -0.770
+- neighbour_1_outgoing_queue: value 0.10, attribution -0.385
 - queue_north: value 0.00, attribution -0.000
 - queue_east: value 0.00, attribution -0.000
 - queue_south: value 0.00, attribution -0.000
-- queue_west: value 0.00, attribution -0.000
 
 ### most likely to switch, heavy demand
 
-- chosen action: **switch**, Q-value margin +0.861
-- waiting_west: value 1.97, attribution -7.658
-- stage_1: value 1.00, attribution -3.894
-- queue_west: value 0.50, attribution -1.947
-- waiting_east: value 0.45, attribution -1.752
-- neighbour_0_outgoing_queue: value 0.25, attribution -0.974
-- queue_east: value 0.10, attribution -0.389
+- chosen action: **switch**, Q-value margin +0.768
+- waiting_north: value 3.00, attribution -3.062
+- queue_north: value 1.30, attribution -1.327
+- neighbour_0_outgoing_queue: value 1.25, attribution -1.276
+- stage_2: value 1.00, attribution -1.021
+- waiting_west: value 0.93, attribution -0.953
+- waiting_south: value 0.80, attribution -0.816
 
 ## Reading
 
-The DQN policy prefers switching in 89.2% of the sampled decisions, and the entries that
-move its margin most are green_elapsed, waiting_west, stage_1. As with PPO, the
+The DQN policy prefers switching in 88.0% of the sampled decisions, and the entries that
+move its margin most are green_elapsed, stage_1, stage_2. As with PPO, the
 neighbouring-queue entries sit at the bottom of the table, which matches the coordination ablation
 in [evaluation-comparison.md](evaluation-comparison.md).
-
 
 
 ## Appendix J: What the learned policy actually does

@@ -8,56 +8,59 @@ techniques have explanations of actual decisions. Association, not causation.
 Each entry is shuffled across 250 real decisions taken under moderate demand, 20 times,
 and the change in Q(switch) - Q(keep) is recorded.
 
-| Observation entry | Mean change in margin | Share of decisions flipped |
+| Observation entry | Mean change in margin | Share of model preferences flipped |
 | --- | --- | --- |
-| green_elapsed | 0.1335 | 9.2% |
-| waiting_west | 0.0636 | 6.2% |
-| stage_1 | 0.0554 | 1.9% |
-| stage_3 | 0.0398 | 4.6% |
-| stage_0 | 0.0374 | 9.1% |
-| waiting_east | 0.0368 | 4.3% |
-| waiting_north | 0.0343 | 3.0% |
-| queue_west | 0.0327 | 6.7% |
-| waiting_south | 0.0309 | 3.1% |
-| queue_east | 0.0292 | 4.7% |
-| stage_2 | 0.0252 | 3.7% |
-| queue_north | 0.0221 | 2.1% |
-| queue_south | 0.0165 | 0.9% |
-| neighbour_1_outgoing_queue | 0.0117 | 2.1% |
-| neighbour_1_incoming_queue | 0.0114 | 1.7% |
-| neighbour_0_outgoing_queue | 0.0111 | 1.6% |
-| neighbour_0_incoming_queue | 0.0093 | 1.7% |
+| green_elapsed | 0.1465 | 8.0% |
+| stage_1 | 0.1258 | 2.9% |
+| stage_2 | 0.1024 | 9.5% |
+| stage_0 | 0.0866 | 6.7% |
+| stage_3 | 0.0752 | 3.2% |
+| waiting_south | 0.0512 | 5.5% |
+| waiting_north | 0.0458 | 2.6% |
+| waiting_west | 0.0375 | 4.4% |
+| waiting_east | 0.0359 | 4.1% |
+| queue_north | 0.0350 | 4.8% |
+| queue_east | 0.0315 | 4.2% |
+| neighbour_1_incoming_queue | 0.0274 | 4.3% |
+| queue_south | 0.0255 | 2.4% |
+| queue_west | 0.0251 | 3.8% |
+| neighbour_0_outgoing_queue | 0.0181 | 2.8% |
+| neighbour_1_outgoing_queue | 0.0106 | 2.3% |
+| neighbour_0_incoming_queue | 0.0086 | 0.9% |
 
 ![importance](importance-dqn.png)
 
 ## Method 2: integrated gradients on two decisions
 
+Both actions were legal at the sampled steps. The attribution targets the Q-value of the
+action issued by the controller.
+
 ![attribution](attribution-dqn.png)
 
 ### least likely to switch, moderate demand
 
-- chosen action: **keep**, Q-value margin -0.254
-- stage_0: value 1.00, attribution -5.108
-- green_elapsed: value 0.03, attribution -0.170
+- chosen action: **keep**, Q-value margin -0.144
+- stage_2: value 1.00, attribution -3.850
+- green_elapsed: value 0.20, attribution -0.770
+- neighbour_1_outgoing_queue: value 0.10, attribution -0.385
 - queue_north: value 0.00, attribution -0.000
 - queue_east: value 0.00, attribution -0.000
 - queue_south: value 0.00, attribution -0.000
-- queue_west: value 0.00, attribution -0.000
 
 ### most likely to switch, heavy demand
 
-- chosen action: **switch**, Q-value margin +0.861
-- waiting_west: value 1.97, attribution -7.658
-- stage_1: value 1.00, attribution -3.894
-- queue_west: value 0.50, attribution -1.947
-- waiting_east: value 0.45, attribution -1.752
-- neighbour_0_outgoing_queue: value 0.25, attribution -0.974
-- queue_east: value 0.10, attribution -0.389
+- chosen action: **switch**, Q-value margin +0.768
+- waiting_north: value 3.00, attribution -3.062
+- queue_north: value 1.30, attribution -1.327
+- neighbour_0_outgoing_queue: value 1.25, attribution -1.276
+- stage_2: value 1.00, attribution -1.021
+- waiting_west: value 0.93, attribution -0.953
+- waiting_south: value 0.80, attribution -0.816
 
 ## Reading
 
-The DQN policy prefers switching in 89.2% of the sampled decisions, and the entries that
-move its margin most are green_elapsed, waiting_west, stage_1. As with PPO, the
+The DQN policy prefers switching in 88.0% of the sampled decisions, and the entries that
+move its margin most are green_elapsed, stage_1, stage_2. As with PPO, the
 neighbouring-queue entries sit at the bottom of the table, which matches the coordination ablation
 in [evaluation-comparison.md](evaluation-comparison.md).
 

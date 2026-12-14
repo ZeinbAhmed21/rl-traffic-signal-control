@@ -53,7 +53,7 @@ def require(paths: list[Path], why: str) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true",
-                        help="skip training and the full sweep; use the committed checkpoints")
+                        help="use the packaged checkpoints and skip the coupled-network study")
     parser.add_argument("--skip-network", action="store_true",
                         help="do not rebuild the networks (they are committed)")
     parser.add_argument("--seeds", default="1,2,3,4,5",
@@ -62,8 +62,9 @@ def main(argv=None) -> int:
 
     require([ROOT / "net" / "build_network.py"], "the network builder is part of the repository")
     require([ROOT / "scripts" / "check_environment.py"], "the environment checks are part of the repository")
-    require([ROOT / "checkpoints" / "ppo-moderate.pt", ROOT / "checkpoints" / "dqn-moderate.pt"],
-            "the trained policies are committed; without them, run without --quick to train them first")
+    if args.quick:
+        require([ROOT / "checkpoints" / "ppo-moderate.pt", ROOT / "checkpoints" / "dqn-moderate.pt"],
+                "the quick run uses the checkpoints packaged with the project")
 
     if not args.skip_network:
         stage("build the symmetric network", [PYTHON, "net/build_network.py"])
@@ -76,13 +77,15 @@ def main(argv=None) -> int:
         stage("train DQN", [PYTHON, "-m", "rltsc.dqn", "--profile", "moderate", "--episodes", "110",
                             "--duration", "500"])
 
-    stage("five-seed comparison", [PYTHON, "scripts/evaluate_all.py",
+    stage("paired comparison", [PYTHON, "scripts/evaluate_all.py",
                                    "--seeds", args.seeds,
                                    "--profiles", "low,moderate,heavy,asymmetric",
                                    "--controllers", "fixed,ppo,dqn",
-                                   "--out", "runs/multiseed.json"])
-    stage("plot the comparison", [PYTHON, "scripts/plot_comparison.py"])
+                                   "--out", "runs/multiseed.json", "--fresh"])
+    output = "docs/comparison.png" if args.seeds == "1,2,3,4,5" else "runs/comparison.png"
+    stage("plot the comparison", [PYTHON, "scripts/plot_comparison.py", "--out", output])
     stage("explain the PPO policy", [PYTHON, "scripts/explain.py"])
+    stage("explain the DQN policy", [PYTHON, "scripts/explain_dqn.py"])
     stage("coordination ablation", [PYTHON, "scripts/ablation_check.py"])
 
     if not args.quick:

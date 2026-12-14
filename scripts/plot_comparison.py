@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import statistics
 import sys
@@ -17,14 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-# Results are read from whatever the last evaluation wrote. Both files are produced by
-# scripts/reproduce.py and by the individual sweeps; a file that is absent is skipped rather than
-# failing the run, because runs/ is not tracked and a fresh clone starts with none of them.
-RESULTS = [
-    ROOT / "runs" / "multiseed.json",
-    ROOT / "runs" / "multiseed-reproduce.json",
-    ROOT / "runs" / "dqn-matched-all.json",
-]
+RESULTS = ROOT / "runs" / "multiseed.json"
 FIGURE = ROOT / "docs" / "comparison.png"
 PROFILES = ("low", "moderate", "heavy", "asymmetric")
 
@@ -40,17 +34,17 @@ def series(rows, controller, profile):
 
 
 def load():
-    """Every recorded result, newest file last, so later runs win."""
-    rows = []
-    for path in RESULTS:
-        if path.exists():
-            rows.extend(json.loads(path.read_text()))
-    if not rows:
+    if not RESULTS.exists():
         raise SystemExit("no recorded results in runs/; run scripts/evaluate_all.py first")
-    return rows
+    rows = json.loads(RESULTS.read_text())
+    unique = {(row["controller"], row["profile"], row["seed"]): row for row in rows}
+    return list(unique.values())
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=FIGURE)
+    args = parser.parse_args()
     rows = load()
     labels = {"fixed-time": "fixed-time plan", "ppo": "PPO", "dqn": "DQN (110 episodes)"}
     data = {}
@@ -72,15 +66,16 @@ def main() -> int:
     axes.set_xticks(range(len(PROFILES)))
     axes.set_xticklabels(PROFILES)
     axes.set_ylabel("mean waiting time per vehicle (s)")
-    axes.set_title("Five seeds per profile, paired by seed\nbars are the mean, whiskers one standard deviation",
+    axes.set_title("Paired comparison by seed\nbars are the mean, whiskers one standard deviation",
                    fontsize=10, loc="left")
     axes.legend(frameon=False, fontsize=9)
     axes.grid(axis="y", alpha=0.2, linewidth=0.5)
     axes.spines[["top", "right"]].set_visible(False)
     figure.tight_layout()
-    figure.savefig(FIGURE)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(args.out)
     plt.close(figure)
-    print(f"wrote {FIGURE.relative_to(ROOT)}")
+    print(f"wrote {args.out}")
     return 0
 
 

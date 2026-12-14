@@ -12,7 +12,13 @@ with the agents observing their own approaches and selected neighbouring queues.
 compare a learned controller against a fixed-time plan on waiting time, queue length, throughput and
 travel time, and to explain what the learned policy responds to.
 
-## 2. The environment
+## 2. System architecture and environment
+
+SUMO simulates the vehicles and signal programs. At each decision interval, the TraCI environment
+returns one observation and a legal-action set per junction. The selected controller proposes one
+action per junction, the environment applies the signal timing rules and computes rewards, and the
+evaluation scripts summarize SUMO trip records and sampled queues. The XAI scripts replay trained
+policies and use the resulting decision observations as explanation inputs.
 
 **Network.** Four four-way junctions 400 m apart, two lanes per direction at 50 km/h, eight external
 entry and exit legs. The network and its signal programs are committed, so nothing has to be
@@ -70,7 +76,7 @@ records, mean queue length from sampling the signalised approach lanes every dec
 throughput from the trips finished inside the measured window. A 900 s episode is measured over its
 last 600 s, so the numbers describe steady traffic rather than an empty grid.
 
-## 3. Controllers
+## 3. Controllers and learning algorithms
 
 | Controller | Description |
 | --- | --- |
@@ -79,6 +85,12 @@ last 600 s, so the numbers describe steady traffic rather than an empty grid.
 | minimum-cycle | the same thing as a three-line reference controller, used to identify degenerate policies |
 | PPO | one shared actor-critic network, clipped objective, generalised advantage estimation, masked actions |
 | DQN | one shared Q-network, replay buffer, target network, epsilon-greedy, masked behaviour and targets |
+
+PPO collects trajectories from all four junctions using a shared actor and critic. The critic
+estimates returns, and the actor updates with the clipped probability-ratio objective using
+generalized advantage estimates. DQN stores local junction transitions in replay memory and learns
+action values against a periodically updated target network. Both policies choose actions for each
+junction separately and apply the same legal-action rules.
 
 ## 4. Evaluation method 1: paired multi-seed comparison
 
@@ -269,15 +281,16 @@ queue-pressure rule in the same episode they diverged in 75 of 120. Independent 
 ## 10. Running it
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python scripts/check_environment.py                       # checks, about ten seconds
 python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
 python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt --profiles low,moderate,heavy,asymmetric --seed 42
 python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
-python scripts/explain.py                                 # the two explanations
+python scripts/explain.py                                 # both XAI methods for PPO
+python scripts/explain_dqn.py                             # both XAI methods for DQN
 python scripts/ablation_check.py                          # the ablation check
 python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
-python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
 python gui/build_page.py && python -m http.server 8000 --directory gui   # the replay page
 ```
@@ -336,13 +349,13 @@ reading the rest of the report.
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
-**Not done, in the order it costs marks.**
+**Submission items to confirm.**
 
-1. The team is four names in the Phase 1 submission where the brief asks for six.
-2. The written roles-and-responsibilities statement for the four agents is thin: the report explains
-   what each agent does mechanically, not who was responsible for what in the team.
-3. The course submission form is filled in by the author, not by the repository, so nothing here can
-   stand in for it.
+1. The Phase 1 proposal lists four students. The course brief requires six, so the team roster
+   needs to be confirmed with the instructor before submission.
+2. The brief requires one shared Google Drive link with separate Phase 1, Phase 2 and Phase 3
+   folders. The Phase 2 folder should hold the implementation report, source, results and demo.
+   The Phase 3 folder should hold the final implementation, final report and remaining deliverables.
 
 **What would strengthen the result rather than pad it.** A third seed set on the first comparison,
 and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the

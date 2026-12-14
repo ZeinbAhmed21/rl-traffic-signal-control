@@ -29,13 +29,13 @@ Each agent acts on its own observations but also receives selected measurements 
 
 ## Explainable AI
 
-After training, SHAP-based feature attribution examines which observations are associated with a chosen action: queues, delays, current phase, and neighbouring traffic. Explanations are shown for routine and high-congestion cases. Attribution indicates model association, not verified causality.
+Permutation feature importance measures how shuffling each observation changes the PPO switch probability or the DQN Q-value margin. Integrated gradients attributes the chosen action score on recorded decisions from both controllers. Run `python scripts/explain.py` and `python scripts/explain_dqn.py` to regenerate the explanations.
 
 ## Read this before the results
 
-The learned controllers beat the fixed-time plan by 30 to 50 s per vehicle, but
-[what-the-policy-learned.md](docs/what-the-policy-learned.md) shows what that actually is: the PPO
-policy asks to switch at every decision, which makes it the shortest legal cycle, and a hand-written
+PPO reduced waiting against the 25-second fixed-time plan. In the published experiments,
+the [PPO analysis](docs/what-the-policy-learned.md) shows that it asks to switch at every legal
+opportunity. That yields the shortest legal cycle, and a hand-written
 three-line controller reproduces its numbers exactly on all four profiles and both seeds. The gain is
 the cycle length, not adaptation to traffic.
 
@@ -91,20 +91,21 @@ Results are reported as mean and variability across repeated random-seed evaluat
 
 ## Stack
 
-SUMO simulation, TraCI, Python, PyTorch (PPO), SHAP, pandas, matplotlib.
+SUMO, TraCI, Python, PyTorch (PPO and DQN), NumPy and matplotlib.
 
 ## Installation
 
-Python 3.10 or newer, and no root access needed:
+Use 64-bit Python 3.10-3.13. On Windows, run the following from the project folder in PowerShell:
 
 ```bash
-pip install -r requirements.txt
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-`eclipse-sumo` ships the SUMO binaries, `sumolib` and the TraCI server, so there is
-no separate SUMO installation step. pip writes the binaries into the interpreter's
-scripts directory (`~/.local/bin` for a user install). The code finds them there on
-its own, and you can check that it does:
+On Linux or macOS, create the environment with `python3 -m venv .venv` and activate it with
+`source .venv/bin/activate` before installing. The pinned SUMO wheel supplies the simulator.
+Check that Python can find it:
 
 ```bash
 python -c "from rltsc.env import find_sumo_binary; print(find_sumo_binary())"
@@ -113,20 +114,16 @@ python -c "from rltsc.env import find_sumo_binary; print(find_sumo_binary())"
 ## Run the whole project in one command
 
 ```bash
-pip install -r requirements.txt
-python scripts/reproduce.py --quick     # checks, the five-seed comparison, the explanations, the report
-python scripts/reproduce.py             # the same plus training and the coupled-network study
+python scripts/reproduce.py --quick --skip-network  # checks, five-seed comparison, PPO and DQN explanations
+python scripts/reproduce.py                         # also rebuilds networks, retrains and runs the coupled study
 ```
 
-Each stage prints what it is doing and stops on the first failure. Measured on a clean clone:
-`--quick` takes about two and a half minutes (environment checks, the five-seed comparison, the
-explanations, the ablation, the report), and the full run takes about ten minutes because it retrains
-both policies from scratch. Both end by writing `docs/final-report.pdf`.
+Both modes rebuild `docs/final-report.md`. PDF regeneration also requires Pandoc and wkhtmltopdf
+on PATH. A PDF report is included in `docs/`. The full run updates the PPO and DQN checkpoints.
 
 Two notes. `--skip-network` keeps the committed network files untouched: rebuilding them rewrites
 the generation timestamp and the absolute paths inside the XML, so the content is identical but the
-files show as modified. And the training seeds are fixed, so retraining reproduces the published
-numbers exactly rather than approximately.
+files show as modified. The training seeds are fixed. Compare reproduced results using the same dependencies and platform.
 
 ## Running an episode
 
@@ -303,23 +300,20 @@ python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt \
 ## DQN results
 
 A second learned controller on the same environment, observation and action set, trained on the
-moderate profile for 100 episodes. Waiting time in seconds per vehicle, averaged over seeds 42 and
-43:
+moderate profile for 110 episodes. Waiting time in seconds per vehicle, averaged over seeds 42-44:
 
 | Profile | Fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 78.8 | 43.0 | 44.1 |
-| moderate | 76.1 | 47.7 | 45.1 |
-| heavy | 90.1 | 56.8 | 64.5 |
-| asymmetric | 93.5 | 61.3 | 54.7 |
+| low | 76.2 | 43.8 | 41.0 |
+| moderate | 76.8 | 49.2 | 43.6 |
+| heavy | 90.8 | 61.0 | 64.1 |
+| asymmetric | 91.8 | 58.5 | 50.8 |
 
-Both learned controllers beat the fixed-time plan in every profile on both seeds. Which of the two
-is better is not settled by two seeds: at seed 42 DQN is worse at heavy demand, at seed 43 it is
-slightly better there. Full tables for each seed, all four measurements and the training curve are
-in [docs/results-dqn.md](docs/results-dqn.md).
+Both learned controllers had shorter waiting times than fixed time on all three seeds. Heavy demand
+shows the largest variation in the DQN results. Full tables and the training curve are in [docs/results-dqn.md](docs/results-dqn.md).
 
 ```bash
-python -m rltsc.dqn --profile moderate --episodes 100 --duration 500
+python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.run --controller dqn --checkpoint checkpoints/dqn-moderate.pt \
     --profiles low,moderate,heavy,asymmetric --seed 42
 ```
@@ -333,14 +327,14 @@ mean and the spread instead of a single number (waiting time, s per vehicle):
 
 | Profile | fixed-time | PPO | DQN |
 | --- | --- | --- | --- |
-| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 43.6 ± 1.7 |
-| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 44.6 ± 2.4 |
-| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 66.9 ± 18.8 |
-| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 52.0 ± 2.9 |
+| low | 75.7 ± 3.2 | 45.6 ± 3.9 | 38.7 ± 2.6 |
+| moderate | 78.5 ± 3.6 | 46.5 ± 1.7 | 41.5 ± 2.5 |
+| heavy | 91.9 ± 3.7 | 62.9 ± 6.0 | 58.5 ± 3.9 |
+| asymmetric | 86.7 ± 2.1 | 57.0 ± 1.4 | 50.1 ± 1.0 |
 
-Both learned controllers beat the fixed plan everywhere by 30 to 50 s per vehicle, far more than the
-seed spread. PPO and DQN are level on low, moderate and heavy demand; on asymmetric demand DQN leads
-by 5.1 s (paired t = 3.19).
+With 110 training episodes per controller, DQN had lower mean waiting times on all four profiles.
+The paired differences exceeded the study's threshold on low, moderate and asymmetric demand. See
+the [full evaluation](docs/evaluation-comparison.md) for the four traffic metrics and paired statistics.
 
 ```bash
 python scripts/evaluate_all.py --seeds 1,2,3,4,5 --out runs/multiseed.json
@@ -366,7 +360,8 @@ python scripts/ablation_check.py
 
 The environment, the fixed-time baseline, the PPO and DQN controllers, both evaluation methods, both
 explainability methods and the second attempt with a realistic minimum green and a switching cost are
-in place. The learned policies are the minimum legal cycle rather than adaptive controllers, in both
-attempts, which is documented in docs/what-the-policy-learned.md and docs/results-v2.md. The
+in place. The shared PPO policies reproduced the minimum legal cycle in the tested settings. The DQN
+policy produced distinct per-junction stages on the loose grid, as measured in
+[the coupled-network study](docs/coupled-network.md). The
 implementation report, the supporting pages, the demonstration recordings and the interactive replay
 page are all in the repository as well, and the work is merged into `main`.

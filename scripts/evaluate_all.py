@@ -62,6 +62,7 @@ def main(argv=None) -> int:
     parser.add_argument("--profiles", default="low,moderate,heavy,asymmetric")
     parser.add_argument("--controllers", default="fixed,ppo,dqn")
     parser.add_argument("--out", default="runs/multiseed.json")
+    parser.add_argument("--fresh", action="store_true", help="replace previous results instead of resuming")
     parser.add_argument("--min-green", type=float, default=EnvConfig.min_green)
     parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost)
     parser.add_argument("--pressure-margin", type=float, default=1.0,
@@ -76,14 +77,17 @@ def main(argv=None) -> int:
     controllers = args.controllers.split(",")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    results = json.loads(out.read_text()) if out.exists() else []
+    results = json.loads(out.read_text()) if out.exists() and not args.fresh else []
+    controller_labels = {"fixed": FixedTimeController.name}
 
     base_config = EnvConfig().with_overrides(min_green=args.min_green, switch_cost=args.switch_cost)
     with TrafficSignalEnv(base_config, workdir=Path("runs")) as env:
         for seed in seeds:
             for profile in profiles:
                 for name in controllers:
-                    if any(r["seed"] == seed and r["profile"] == profile and r["controller"] == name for r in results):
+                    label = controller_labels.get(name, name)
+                    if any(r["seed"] == seed and r["profile"] == profile and r["controller"] == label
+                           for r in results):
                         continue
                     controller = build(name)
                     env.config = base_config.with_overrides(neighbour_features=NEIGHBOURS.get(name, True))
@@ -92,7 +96,7 @@ def main(argv=None) -> int:
                     while not done:
                         observations, _, done, _ = env.step(controller.act(observations, env))
                     env.close()
-                    info["controller"] = controller.name
+                    info["controller"] = label
                     result = summarise(info, env.queue_samples).as_dict()
                     results.append(result)
                     out.write_text(json.dumps(results, indent=1))

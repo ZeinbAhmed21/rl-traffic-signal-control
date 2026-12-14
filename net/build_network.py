@@ -56,17 +56,18 @@ def find_binary(name: str) -> str:
     found = shutil.which(name)
     if found:
         return found
-    candidate = Path(sysconfig.get_path("scripts")) / name
-    if candidate.exists():
-        return str(candidate)
+    found = shutil.which(name, path=sysconfig.get_path("scripts"))
+    if found:
+        return found
     try:
         from sumolib import checkBinary
-
-        return checkBinary(name)
-    except Exception:  # pragma: no cover - only on a broken install
-        raise SystemExit(
-            f"{name} not found. Install SUMO with: pip install eclipse-sumo traci"
-        )
+    except ImportError:
+        pass
+    else:
+        found = shutil.which(checkBinary(name))
+        if found:
+            return found
+    raise SystemExit(f"{name} was not found. Install the packages in requirements.txt.")
 
 
 def run_netconvert() -> None:

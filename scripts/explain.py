@@ -56,10 +56,11 @@ def collect(profile: str, seed: int, limit: int = 250):
     rows = []
     done = False
     while not done and len(rows) < limit:
+        actions = controller.act(observations, env)
         if env.time >= 200:
             for agent in env.agents:
-                rows.append((profile, agent, list(observations[agent])))
-        observations, _, done, _ = env.step(controller.act(observations, env))
+                rows.append((list(observations[agent]), actions[agent], len(env.legal_actions(agent)) == 2))
+        observations, _, done, _ = env.step(actions)
     env.close()
     return rows[:limit]
 
@@ -122,7 +123,7 @@ def main() -> int:
     heavy = collect("heavy", seed=1)
     print(f"collected {len(moderate)} moderate and {len(heavy)} heavy decisions")
 
-    matrix = torch.tensor([row[2] for row in moderate], dtype=torch.float32)
+    matrix = torch.tensor([row[0] for row in moderate], dtype=torch.float32)
     importance = permutation_importance(policy, matrix)
     print("top entries by permutation importance:")
     for name, delta, flip in importance[:6]:
@@ -130,7 +131,7 @@ def main() -> int:
 
     # how saturated are the decisions?
     probabilities = switch_probability(policy, matrix)
-    heavy_matrix = torch.tensor([row[2] for row in heavy], dtype=torch.float32)
+    heavy_matrix = torch.tensor([row[0] for row in heavy], dtype=torch.float32)
     heavy_probabilities = switch_probability(policy, heavy_matrix)
     every = torch.cat([probabilities, heavy_probabilities])
     saturation = {
@@ -144,11 +145,11 @@ def main() -> int:
           f"switch preferred in {saturation['share_switch'] * 100:.1f}% of {saturation['count']} decisions")
 
     # two example decisions: the state least and most likely to switch
-    calm_index = int(probabilities.argmin())
-    busy_index = int(heavy_probabilities.argmax())
+    calm_index = min((i for i, row in enumerate(moderate) if row[2]), key=lambda i: probabilities[i])
+    busy_index = max((i for i, row in enumerate(heavy) if row[2]), key=lambda i: heavy_probabilities[i])
     examples = [
-        ("least likely to switch, moderate demand", matrix[calm_index], 1, float(probabilities[calm_index])),
-        ("most likely to switch, heavy demand", heavy_matrix[busy_index], 1, float(heavy_probabilities[busy_index])),
+        ("least likely to switch, moderate demand", matrix[calm_index], moderate[calm_index][1], float(probabilities[calm_index])),
+        ("most likely to switch, heavy demand", heavy_matrix[busy_index], heavy[busy_index][1], float(heavy_probabilities[busy_index])),
     ]
 
     attribution_rows = []
@@ -188,7 +189,7 @@ def main() -> int:
              "## Method 1: permutation feature importance", "",
              f"Each observation entry is shuffled across {len(moderate)} real decisions taken under moderate",
              "demand, 20 times, and the change in the probability of switching is recorded.", "",
-             "| Observation entry | Mean change in P(switch) | Share of decisions whose action flipped |",
+             "| Observation entry | Mean change in P(switch) | Share of model preferences flipped |",
              "| --- | --- | --- |"]
     for name, delta, flip in importance:
         lines.append(f"| {name} | {delta:.4f} | {flip * 100:.1f}% |")
@@ -199,8 +200,8 @@ def main() -> int:
               "and the neighbouring queues last.", "",
               "![importance](importance.png)", "",
               "## Method 2: integrated gradients on two decisions", "",
-              "The chosen action's score is attributed to the observation entries, with the empty junction as",
-              "the baseline. Positive contributions push towards the action that was taken, negative ones away", "",
+              "The examples come from steps where both actions were legal. Integrated gradients explains",
+              "the score of the action issued by the controller, using an empty junction as the baseline.", "",
               "![attribution](attribution.png)", ""]
     for label, action, probability, state, ranked in attribution_rows:
         lines.append(f"### {label}")
@@ -222,10 +223,8 @@ def main() -> int:
                  "table, which is the same finding as the coordination ablation in "
                  "[evaluation-comparison.md](evaluation-comparison.md).")
     lines.append("")
-    lines.append("The attribution panels show the same story per decision: the calm state stays on keep because its")
-    lines.append("queues and waiting times are small, and the congested state switches because its queues and waiting")
-    lines.append("times are large, with the current stage and elapsed green time pushing the other way.")
-    DOC.write_text("\n".join(lines) + "\n")
+    lines.append("The two local examples show how feature contributions can vary across states even when the controller chooses the same action.")
+    DOC.write_text("\n".join(lines) + "\n", encoding="utf-8")
     (ROOT / "runs" / "importance.json").write_text(json.dumps(
         [{"entry": name, "delta": delta, "flip": flip} for name, delta, flip in importance], indent=1))
     print(f"wrote {DOC.relative_to(ROOT)} and the two charts")
