@@ -220,7 +220,10 @@ records {len(ppo_window) * len(agents)} individual decisions in the plotted wind
 Top panel: the green stage each agent served, with a short grey gap for every yellow
 clearance, and a black tick wherever that agent chose to switch rather than keep. Middle
 panel: the policy's own probability of switching, asked separately for each junction at
-each decision. Bottom panel: vehicles queued at that junction's four approaches.
+each decision. The four probability curves sit exactly on top of each other, which is why
+one colour is visible: at every decision instant the four agents held the same stage for the
+same length of time and read the same queues, so the policy answered identically four times.
+Bottom panel: vehicles queued at that junction's four approaches.
 
 ## The queue-pressure rule, same episode, same seed
 

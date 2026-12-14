@@ -50,7 +50,7 @@ Slide 9  Divergence
 
 Slide 10  Coupled network, 150 m links
   fixed 112 s cycle     85.86 s                          docs/coupled-network.md, table
-  fixed 12 s cycle      57.13 s                          docs/coupled-network.md, table
+  fixed, 12 s green     57.13 s                          docs/coupled-network.md, table
   minimum cycle         55.47 s                          docs/coupled-network.md, table
   queue pressure        144.46 s                         docs/coupled-network.md, table
   PPO shared policy     55.47 s                          docs/coupled-network.md, table
