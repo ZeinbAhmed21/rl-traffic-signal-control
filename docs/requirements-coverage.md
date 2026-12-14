@@ -104,6 +104,6 @@ Every figure is drawn by a script in `scripts/`.
 
 ## 5. What is not in this repository
 
-The six-member team roster, the contributions table and the single Google Drive link with
+The team has four members. The contributions table and the single Google Drive link with
 the three phase folders are team administration, not code: they are assembled by the team
 outside this repository.
