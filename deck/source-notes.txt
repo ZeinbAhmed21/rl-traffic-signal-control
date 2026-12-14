@@ -3,7 +3,7 @@ Source of every number in the deck
 
 Slide 3  Environment
   2x2 grid, four signalised junctions, 400 m links      docs/implementation-report.md, section 2
-  six demand profiles on this grid, two changing        docs/implementation-report.md, section 3
+  six demand profiles on this grid, two changing        docs/implementation-report.md, section 2
   inside an episode (surge, flip); a seventh profile,
   coupled, belongs to the 150 m network                  rltsc/config.py PROFILES
   10 s minimum green, 60 s maximum, 3 s yellow          rltsc/config.py (min_green, max_green),
@@ -11,16 +11,16 @@ Slide 3  Environment
   learned stage 13 s, cycle 52 s                         docs/what-the-policy-learned.md
 
 Slide 4  Observation, action, reward
-  17 numbers per junction                                rltsc/env.py, observation assembly
+  17 numbers per junction                                rltsc/env.py, observation (lines 314-342)
   two actions: hold the stage, or serve the next one     rltsc/env.py
   reward is waiting time plus a queue penalty            rltsc/env.py, per-junction reward
   safety limits outside the policy (min green, max green, clearance)
                                                          rltsc/env.py, signal limits
 
 Slide 5  Four agents, one shared policy
-  one junction per agent, neighbours' queues only        rltsc/env.py, observation (lines 103-116)
-  per-agent reward                                       rltsc/env.py, reward (line 208)
-  0 of 120 decision instants differed                    docs/what-the-policy-learned.md
+  one junction per agent, neighbours' queues only        rltsc/env.py, neighbour entries (lines 329-336)
+  per-agent reward                                       rltsc/env.py, _reward (line 365)
+  0 of 120 decision instants differed                    docs/decision-trace.md
   four free policies = the coupled-network study         docs/coupled-network.md, per-junction policies
 
 Slide 6  Two measurements
@@ -39,8 +39,8 @@ Slide 8  Cycle length
   13 s stage, 52 s cycle; 8 of 8 runs identical          docs/what-the-policy-learned.md
   seed 42 low 44.49 s, moderate 47.95 s                  docs/what-the-policy-learned.md
   seed 43 heavy 56.62 s, asymmetric 68.63 s              docs/what-the-policy-learned.md
-  minimum-cycle controller reproduces the learned policy docs/implementation-report.md, section 12
-                                                         (minimum-cycle controller, built)
+  minimum-cycle controller reproduces the learned policy docs/implementation-report.md, section 7
+                                                         (three-line controller, 8 of 8 identical)
 
 Slide 9  Divergence
   121 decision instants per episode                      docs/coupled-network.md, divergence paragraph
@@ -58,8 +58,8 @@ Slide 10  Coupled network, 150 m links
   0.0% divergence between the four per-junction policies docs/coupled-network.md
 
 Slide 11  What the policy reads
-  stage_0 permutation importance 0.0067 s                docs/explainability.md
-  queue_east and queue_north 0.0009 s                    docs/explainability.md
+  no entry moves the decision by more than 0.0067        docs/explainability.md
+  queue_south and queue_east 0.0009                      docs/explainability.md
   250 decisions, 20 shuffles                             docs/explainability.md, method
   500 sampled decisions, 0.0% action flips               docs/explainability.md
 
@@ -71,7 +71,7 @@ Slide 13  Limits
   two seeds, then five                                   docs/evaluation-comparison.md
   one coupling strength, 150 m, three seeds              docs/coupled-network.md
   saturated policies                                     docs/what-the-policy-learned.md
-  simulation only, no field data                         docs/implementation-report.md, section 12
+  simulation only, no field data                         docs/implementation-report.md, section 9
 
 Slide 14  Take-away
   no new numbers.
