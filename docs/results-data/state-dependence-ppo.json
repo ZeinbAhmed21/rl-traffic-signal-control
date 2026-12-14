@@ -1,11 +1,11 @@
 {
- "checkpoint": "/tmp/rlts/checkpoints/ppo-skip.pt",
+ "checkpoint": "/tmp/rlts/checkpoints/ppo-moderate.pt",
  "settings": {
-  "skip_stages": true,
-  "turn_features": true,
+  "skip_stages": false,
+  "turn_features": false,
   "team_weight": 0.0,
-  "observation_size": 21,
-  "action_size": 3
+  "observation_size": 17,
+  "action_size": 2
  },
  "profiles": [
   "moderate",
@@ -20,19 +20,17 @@
  "decisions": 6480,
  "action_counts": {
   "keep current green": 4320,
-  "switch to the next green stage": 2160,
-  "skip the next green stage": 0
+  "switch to the next green stage": 2160
  },
  "action_share": {
   "keep current green": 0.6666666666666666,
-  "switch to the next green stage": 0.3333333333333333,
-  "skip the next green stage": 0.0
+  "switch to the next green stage": 0.3333333333333333
  },
  "skip_decisions_by_demand": {
   "no_left_turn_waiting": 0,
   "left_turn_waiting": 0
  },
- "decisions_with_a_skippable_stage": 1692,
+ "decisions_with_a_skippable_stage": 1,
  "counterfactual": {
   "changed_any": 0.0,
   "changed_to_zero": 0.0,
