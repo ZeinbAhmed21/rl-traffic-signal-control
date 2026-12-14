@@ -48,7 +48,7 @@ README.
 | Explanation of the two RL techniques | section 3 |
 | Description of the evaluation methods | sections 4 and 5 |
 | Description of the two XAI methods | section 6 |
-| Current progress and remaining work | section 10 |
+| Current progress and remaining work | section 12, "Where the implementation stands, and what is left" |
 
 The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md` by
 `scripts/build_report.py`.
