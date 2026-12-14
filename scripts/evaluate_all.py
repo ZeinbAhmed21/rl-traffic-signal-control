@@ -28,8 +28,9 @@ CHECKPOINTS = {
     "ppo-ablation": ROOT / "checkpoints" / "ppo-no-neighbours.pt",
     "ppo-varying": ROOT / "checkpoints" / "ppo-varying.pt",
     "ppo-skip": ROOT / "checkpoints" / "ppo-skip.pt",
-    "ppo-skip-team": ROOT / "checkpoints" / "ppo-skip-team.pt",
-    "ppo-skip-team-1": ROOT / "checkpoints" / "ppo-skip-team-full.pt",
+    "ppo-skip-mixed": ROOT / "checkpoints" / "ppo-skip-mixed.pt",
+    "ppo-skip-mixed-team": ROOT / "checkpoints" / "ppo-skip-mixed-team.pt",
+    "dqn-skip": ROOT / "checkpoints" / "dqn-skip.pt",
 }
 # the ablation policy was trained with the neighbouring-queue entries zeroed, so it
 # has to be evaluated the same way
@@ -48,15 +49,15 @@ def build(controller: str):
         from rltsc.controllers import QueuePressureController
 
         return QueuePressureController(margin=PRESSURE_MARGIN)
-    if controller in ("ppo", "ppo-ablation", "ppo-varying", "ppo-skip", "ppo-skip-team",
-                      "ppo-skip-team-1"):
+    if controller in ("ppo", "ppo-ablation", "ppo-varying", "ppo-skip", "ppo-skip-mixed",
+                      "ppo-skip-mixed-team"):
         from rltsc.policy import PpoController
 
         return PpoController(CHECKPOINTS[controller])
-    if controller == "dqn":
+    if controller in ("dqn", "dqn-skip"):
         from rltsc.dqn import DqnController
 
-        return DqnController(CHECKPOINTS["dqn"])
+        return DqnController(CHECKPOINTS[controller])
     raise ValueError(controller)
 
 

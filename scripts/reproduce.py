@@ -81,13 +81,57 @@ def main(argv=None) -> int:
     stage("paired comparison", [PYTHON, "scripts/evaluate_all.py",
                                    "--seeds", args.seeds,
                                    "--profiles", "low,moderate,heavy,asymmetric",
-                                   "--controllers", "fixed,ppo,dqn",
-                                   "--out", "runs/multiseed.json", "--fresh"])
+                                   "--controllers", "fixed,min-cycle,ppo,dqn",
+                                   "--out", "docs/results-data/multiseed.json", "--fresh"])
     output = "docs/comparison.png" if args.seeds == "1,2,3,4,5" else "runs/comparison.png"
     stage("plot the comparison", [PYTHON, "scripts/plot_comparison.py", "--out", output])
     stage("explain the PPO policy", [PYTHON, "scripts/explain.py"])
     stage("explain the DQN policy", [PYTHON, "scripts/explain_dqn.py"])
     stage("coordination ablation", [PYTHON, "scripts/ablation_check.py"])
+
+    if not args.quick:
+        stage("train PPO with stage skipping", [PYTHON, "-m", "rltsc.train", "--profile", "moderate",
+                                                "--profiles", "low,moderate,asymmetric,heavy",
+                                                "--episodes", "110", "--skip-stages", "--turn-features",
+                                                "--checkpoint", "checkpoints/ppo-skip-mixed.pt"])
+        stage("train the team-reward variant", [PYTHON, "-m", "rltsc.train", "--profile", "moderate",
+                                                "--profiles", "low,moderate,asymmetric,heavy",
+                                                "--episodes", "110", "--skip-stages", "--turn-features",
+                                                "--team-weight", "0.5",
+                                                "--checkpoint", "checkpoints/ppo-skip-mixed-team.pt"])
+        stage("train DQN with stage skipping", [PYTHON, "-m", "rltsc.dqn", "--profile", "moderate",
+                                                "--episodes", "110", "--skip-stages", "--turn-features",
+                                                "--checkpoint", "checkpoints/dqn-skip.pt"])
+
+    stage("skipping study sweep", [PYTHON, "scripts/evaluate_all.py",
+                                   "--seeds", args.seeds,
+                                   "--profiles", "low,moderate,heavy,asymmetric",
+                                   "--controllers", "fixed,min-cycle,skip-empty,ppo-skip,ppo-skip-mixed,ppo-skip-mixed-team,dqn-skip",
+                                   "--skip-stages", "--turn-features",
+                                   "--out", "docs/results-data/skip-sweep.json", "--fresh"])
+    stage("coordination comparison", [PYTHON, "scripts/evaluate_all.py",
+                                      "--seeds", "1,2,3,4,5,6,7,8",
+                                      "--profiles", "low,moderate,heavy,asymmetric",
+                                      "--controllers", "ppo-skip-mixed,ppo-skip-mixed-team",
+                                      "--skip-stages", "--turn-features",
+                                      "--out", "docs/results-data/coordination-8seed.json", "--fresh"])
+    stage("paired statistics", [PYTHON, "scripts/paired_stats.py",
+                                "--data", "docs/results-data/coordination-8seed.json",
+                                "--baseline", "ppo-skip-mixed", "--compare", "ppo-skip-mixed-team",
+                                "--out", "docs/results-data/coordination-stats.json"])
+    stage("state dependence of the skipping policy", [PYTHON, "scripts/state_dependence.py",
+                                                      "--checkpoint", "checkpoints/ppo-skip-mixed.pt",
+                                                      "--profiles", "moderate,heavy,asymmetric",
+                                                      "--seeds", "1,2,3",
+                                                      "--out", "docs/results-data/state-dependence-skip-mixed.json"])
+    stage("state dependence of the first PPO policy", [PYTHON, "scripts/state_dependence.py",
+                                                       "--checkpoint", "checkpoints/ppo-moderate.pt",
+                                                       "--profiles", "moderate,heavy,asymmetric",
+                                                       "--seeds", "1,2,3",
+                                                       "--out", "docs/results-data/state-dependence-ppo.json"])
+    stage("two agents under the learned policy", [PYTHON, "scripts/demo_two_agents_learned.py",
+                                                   "--checkpoint", "checkpoints/ppo-skip-mixed.pt",
+                                                   "--out", "docs/demo-two-agents-learned.mp4"])
 
     if not args.quick:
         stage("coupled network", [PYTHON, "scripts/evaluate_coupled.py", "--seeds", "1,2,3",
@@ -96,7 +140,7 @@ def main(argv=None) -> int:
                                                "--network", "grid2x2", "--profile", "moderate",
                                                "--controllers", "fixed,min-cycle,pressure,ppo,dqn",
                                                "--seeds", args.seeds,
-                                               "--out", "runs/divergence-symmetric.json"])
+                                               "--out", "docs/results-data/divergence-symmetric.json"])
         stage("per-agent decision trace", [PYTHON, "scripts/decision_trace.py"])
 
     stage("build the final report", [PYTHON, "scripts/build_report.py"])
