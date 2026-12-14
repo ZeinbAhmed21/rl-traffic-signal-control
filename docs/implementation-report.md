@@ -289,18 +289,21 @@ queue-pressure rule in the same episode they diverged in 75 of 120. Independent 
 
 ```bash
 python -m pip install -r requirements.txt
-python scripts/check_environment.py                       # checks, about ten seconds
+python scripts/check_environment.py                       # checks, 2.4 s
 python -m rltsc.run --controller fixed --profiles low,moderate,heavy,asymmetric --seed 42
 python -m rltsc.run --controller ppo --checkpoint checkpoints/ppo-moderate.pt --profiles low,moderate,heavy,asymmetric --seed 42
 python scripts/evaluate_all.py --seeds 1,2,3,4,5          # the five-seed sweep
 python scripts/explain.py                                 # both XAI methods for PPO
 python scripts/explain_dqn.py                             # both XAI methods for DQN
 python scripts/ablation_check.py                          # the ablation check
-python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, about four minutes
+python -m rltsc.train --profile moderate --episodes 110    # retrain PPO, 1.4 s per episode (161 s for 110)
 python -m rltsc.dqn --profile moderate --episodes 110 --duration 500
 python -m rltsc.train --profiles surge,flip --episodes 110 --min-green 18 --switch-cost 0.3 --checkpoint checkpoints/ppo-varying.pt
 python gui/build_page.py && python -m http.server 8000 --directory gui   # the replay page
 ```
+
+The two timings in that block are wall-clock measurements on the single-vCPU machine described in the
+README's timing note, not estimates: 2.4 s for the checks, and 1.4 s per training episode.
 
 ## 11. Where everything lives
 

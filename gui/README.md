@@ -5,7 +5,7 @@ no server. Every number on the page comes from `data.json`; every attribution is
 integrated-gradients result computed on a decision the PPO policy actually took.
 
 ```
-python gui/record_episode.py   # records the episode from SUMO -> gui/data.json (~1 min)
+python gui/record_episode.py   # records the episode from SUMO -> gui/data.json (8.2 s on the machine in the README timing note)
 python gui/build_page.py       # inlines data + CSS + script -> gui/index.html
 ```
 
