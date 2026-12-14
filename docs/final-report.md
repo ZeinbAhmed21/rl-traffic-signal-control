@@ -110,7 +110,7 @@ last 600 s, so the numbers describe steady traffic rather than an empty grid.
 | Controller | Description |
 | --- | --- |
 | fixed-time | every stage gets the same green time (25 s), a 112 s cycle |
-| fixed-short | the shortest legal cycle: switch at the earliest legal moment, 18 s green, 84 s cycle |
+| fixed-short | a fixed plan with a shorter green than the 25 s plan: 18 s in the second attempt (84 s cycle, the shortest the 18 s minimum green allows) and 12 s in the coupled study (60 s cycle) |
 | minimum-cycle | the same thing as a three-line reference controller, used to identify degenerate policies |
 | PPO | one shared actor-critic network, clipped objective, generalised advantage estimation, masked actions |
 | DQN | one shared Q-network, replay buffer, target network, epsilon-greedy, masked behaviour and targets |
@@ -175,8 +175,8 @@ empty. Both describe association, not causation.
 saturated: it asks to switch in 100% of sampled decisions. That finding is the next section.
 
 **What the explanations changed in the project.** Before running them the working reading of the
-results was the flattering one: PPO beat the fixed-time plan by 14 s per vehicle at moderate demand
-(76.34 to 62.34), the reward curve was rising, and the policy was described as learning when to
+results was the flattering one: PPO beat the fixed-time plan by 28 s per vehicle at moderate demand
+(76.34 to 47.95), the reward curve was rising, and the policy was described as learning when to
 switch. The explanations were run to show why it switched, and they showed the opposite. Permutation
 importance put the neighbouring-queue entries at the bottom (0.0004 mean change in switch
 probability, largest 0.0030), integrated gradients attributed the decisions to the current-stage
@@ -299,7 +299,9 @@ queue-pressure rule in the same episode they diverged in 75 of 120. Independent 
   movements that can be skipped, or a reward that charges the lost time of each clearance explicitly.
 - The queue-pressure reference is a single simple rule at three margins, not a tuned controller, so
   its poor result bounds one design rather than all adaptive rules.
-- Two seeds for the first comparison, five for the second; the PPO and DQN ranking is not settled.
+- Five seeds on the first comparison and three on the coupled network. On the five seeds DQN leads on
+  low, moderate and asymmetric demand; on heavy demand its 4.4 s advantage is inside the seed noise,
+  so the ranking there is not settled.
 - Both learned controllers were trained for 110 episodes; the earlier 100-episode DQN made the two
   algorithms look level when the matched comparison puts DQN ahead on three of four profiles.
 - The ablation was run on the saturated policy, so its conclusion holds for that policy; a policy
@@ -333,7 +335,7 @@ python gui/build_page.py && python -m http.server 8000 --directory gui   # the r
 | `rltsc/` | environment, signal model, demand, controllers, PPO, DQN, metrics, entry points |
 | `scripts/` | checks, evaluation sweep, explanations, ablation check, saturation check, the recording tools |
 | `checkpoints/` | trained PPO and DQN policies, including the second attempt |
-| `docs/` | this report, the two evaluation pages, the explainability page, the two finding pages, figures |
+| `docs/` | this report, the ten appendix pages, the figures and the recordings |
 | `gui/` | the interactive replay page: `index.html`, the recorded `data.json`, and the two scripts that build them |
 | `deck/` | the presentation deck: `slides.pptx`, `slides.pdf`, the build script and its two figures |
 | `runs/` | generated per-episode output, not tracked |
@@ -389,7 +391,7 @@ reading the rest of the report.
 | Per-agent decision trace | built, `decision_trace.py`, `decision-trace.md` |
 | Coupled network (150 m links), its demand profile, spillback reward and per-junction policies | built, `coupled-network.md` |
 | Demonstration recordings | built, `demo.mp4` (33 s: fixed, PPO, DQN and an explanation) and `demo-two-agents.mp4` (16 s: two agents on screen, then an evaluation run) |
-| Written report and five supporting pages | built |
+| Written report and ten appendix pages | built |
 | Interactive replay page, three controllers, explained decisions | built, `gui/index.html` |
 | Presentation deck, 14 slides, editable plus PDF | built, `deck/slides.pptx`, rebuilt by `python deck/build_deck.py` |
 
@@ -401,10 +403,9 @@ reading the rest of the report.
    folders. The Phase 2 folder should hold the implementation report, source, results and demo.
    The Phase 3 folder should hold the final implementation, final report and remaining deliverables.
 
-**What would strengthen the result rather than pad it.** A third seed set on the first comparison,
-and a coupling strength shorter than 150 m, where blocking would be the normal case rather than the
-exception. The matched training budget for DQN and the coupled network were on this list; both are
-now done, in section 4 and section 13.
+**What would strengthen the result rather than pad it.** A coupling strength shorter than 150 m, where
+blocking would be the normal case rather than the exception, and a second seed set on the coupled
+network. The matched training budget for DQN was on this list and is done, in section 4.
 
 ## 13. The coupled network: what interaction costs, and what it buys
 
