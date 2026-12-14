@@ -50,6 +50,12 @@ def parse_args(argv=None):
                         help="comma separated spillback weight per junction, e.g. 0,0.5,1,2")
     parser.add_argument("--per-agent", action="store_true",
                         help="train one policy per junction instead of one shared policy")
+    parser.add_argument("--skip-stages", action="store_true",
+                        help="offer the third action: skip the next green stage")
+    parser.add_argument("--turn-features", action="store_true",
+                        help="add the four left-turn queues to the observation")
+    parser.add_argument("--team-weight", type=float, default=EnvConfig.team_weight,
+                        help="share of the network's mean reward in every junction's reward")
     parser.add_argument("--quiet", action="store_true")
     return parser.parse_args(argv)
 
@@ -66,6 +72,8 @@ def save_all(trainers, checkpoint: Path, agents, args, episodes: int) -> None:
             training_seeds=args.training_seeds, seed=args.seed,
             neighbour_features=not args.no_neighbours, switch_cost=args.switch_cost,
             min_green=args.min_green, network=args.network,
+            skip_stages=args.skip_stages, turn_features=args.turn_features,
+            team_weight=args.team_weight,
             spillback=[float(value) for value in args.spillback.split(",")] if args.spillback else [],
             agent=agents[index] if args.per_agent else "shared",
         )
@@ -84,6 +92,9 @@ def main(argv=None) -> int:
         max_green=args.max_green,
         network=args.network,
         spillback=spillback,
+        skip_stages=args.skip_stages,
+        turn_features=args.turn_features,
+        team_weight=args.team_weight,
     )
     settings = PpoSettings(learning_rate=args.learning_rate, entropy_coef=args.entropy)
     log_path = Path(args.log)

@@ -27,6 +27,9 @@ CHECKPOINTS = {
     "dqn": ROOT / "checkpoints" / "dqn-moderate.pt",
     "ppo-ablation": ROOT / "checkpoints" / "ppo-no-neighbours.pt",
     "ppo-varying": ROOT / "checkpoints" / "ppo-varying.pt",
+    "ppo-skip": ROOT / "checkpoints" / "ppo-skip.pt",
+    "ppo-skip-team": ROOT / "checkpoints" / "ppo-skip-team.pt",
+    "ppo-skip-team-1": ROOT / "checkpoints" / "ppo-skip-team-full.pt",
 }
 # the ablation policy was trained with the neighbouring-queue entries zeroed, so it
 # has to be evaluated the same way
@@ -45,7 +48,8 @@ def build(controller: str):
         from rltsc.controllers import QueuePressureController
 
         return QueuePressureController(margin=PRESSURE_MARGIN)
-    if controller in ("ppo", "ppo-ablation", "ppo-varying"):
+    if controller in ("ppo", "ppo-ablation", "ppo-varying", "ppo-skip", "ppo-skip-team",
+                      "ppo-skip-team-1"):
         from rltsc.policy import PpoController
 
         return PpoController(CHECKPOINTS[controller])
@@ -67,6 +71,12 @@ def main(argv=None) -> int:
     parser.add_argument("--switch-cost", type=float, default=EnvConfig.switch_cost)
     parser.add_argument("--pressure-margin", type=float, default=1.0,
                         help="queue margin for the pressure controller")
+    parser.add_argument("--skip-stages", action="store_true",
+                        help="offer the third action: skip the next green stage")
+    parser.add_argument("--turn-features", action="store_true",
+                        help="add the four left-turn queues to the observation")
+    parser.add_argument("--team-weight", type=float, default=EnvConfig.team_weight,
+                        help="share of the network's mean reward in every junction's reward")
     return_code = 0
     global PRESSURE_MARGIN
     args = parser.parse_args(argv)
@@ -80,7 +90,10 @@ def main(argv=None) -> int:
     results = json.loads(out.read_text()) if out.exists() and not args.fresh else []
     controller_labels = {"fixed": FixedTimeController.name}
 
-    base_config = EnvConfig().with_overrides(min_green=args.min_green, switch_cost=args.switch_cost)
+    base_config = EnvConfig().with_overrides(min_green=args.min_green, switch_cost=args.switch_cost,
+                                            skip_stages=args.skip_stages,
+                                            turn_features=args.turn_features,
+                                            team_weight=args.team_weight)
     with TrafficSignalEnv(base_config, workdir=Path("runs")) as env:
         for seed in seeds:
             for profile in profiles:
@@ -98,6 +111,16 @@ def main(argv=None) -> int:
                     env.close()
                     info["controller"] = label
                     result = summarise(info, env.queue_samples).as_dict()
+                    # the settings travel with the number, so a row can never be read
+                    # against the wrong environment
+                    result["settings"] = {
+                        "min_green": base_config.min_green,
+                        "switch_cost": base_config.switch_cost,
+                        "skip_stages": base_config.skip_stages,
+                        "turn_features": base_config.turn_features,
+                        "team_weight": base_config.team_weight,
+                        "neighbour_features": base_config.neighbour_features,
+                    }
                     results.append(result)
                     out.write_text(json.dumps(results, indent=1))
                     print(f"seed {seed:2d}  {profile:<11} {controller.name:<11} "
