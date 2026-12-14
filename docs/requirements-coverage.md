@@ -48,7 +48,7 @@ README.
 | Explanation of the two RL techniques | section 3 |
 | Description of the evaluation methods | sections 4 and 5 |
 | Description of the two XAI methods | section 6 |
-| Current progress and remaining work | section 10 |
+| Current progress and remaining work | section 12, "Where the implementation stands, and what is left" |
 
 The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md` by
 `scripts/build_report.py`.
@@ -58,7 +58,7 @@ The submitted PDF, `docs/final-report.pdf`, is built from `docs/final-report.md`
 | Requirement | Where it is |
 | --- | --- |
 | Complete source code for the implemented components | `rltsc/` (environment, controllers, PPO, DQN, metrics), `scripts/` (every experiment and figure), `net/` (the network and its programs), `gui/`, `deck/` |
-| Clearly organised files and folders | README section "Repository layout" |
+| Clearly organised files and folders | `docs/final-report.md` section 11, "Where everything lives" |
 | Instructions for running the project | README "Installation" and "Run the whole project in one command" |
 | Required libraries and dependencies | `requirements.txt`, pinned; `scripts/check_environment.py` verifies them |
 
