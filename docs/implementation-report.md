@@ -257,7 +257,15 @@ trained on its own junction's reward, exist in the coupled-network experiment in
 experiment is a separate run with its own network and its own rewards; it is not what the default
 command starts, and the page replays the shared-policy episode.
 
-### What each agent owns, sees and decides
+### Agent roles and responsibilities
+
+**Role and responsibility.** Each agent is the signal controller of exactly one junction: `J00` is
+responsible for J00's green stages, `J01` for J01's, `J10` for J10's and `J11` for J11's. Its
+responsibility ends at its own stop lines. It decides, every 5 s, whether to keep the stage it is
+serving or move to the next one; it is paid for its own junction's waiting term and queue term and for
+nothing else; and it has no authority over a neighbour's signal, no access to a neighbour's internal
+state, and no way to act outside the safety limits. The table below states the same thing per agent,
+with what each one observes and what it decides.
 
 | Agent | Owns | Sees (17 values) | Decides | Paid for |
 | --- | --- | --- | --- | --- |
