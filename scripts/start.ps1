@@ -9,7 +9,7 @@
 param([string]$Mode = "")
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
 function Stop-With([string]$Step, [string]$Reason) {
@@ -28,23 +28,23 @@ Write-Host ""
 
 # 1 ------------------------------------------------------------------ Python
 Write-Host "[1/4] Looking for Python 3.10-3.13 ..."
-$py = $null
-foreach ($candidate in @("py -3", "python")) {
-    $parts = $candidate.Split(" ")
-    $exe = Get-Command $parts[0] -ErrorAction SilentlyContinue
+$pyExe = $null
+$pyArgs = @()
+foreach ($candidate in @(@("py", "-3"), @("python"))) {
+    $exe = Get-Command $candidate[0] -ErrorAction SilentlyContinue
     if (-not $exe) { continue }
-    $args = @()
-    if ($parts.Length -gt 1) { $args += $parts[1..($parts.Length - 1)] }
-    $args += @("-c", "import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)")
-    & $exe.Source @args 2>$null
-    if ($LASTEXITCODE -eq 0) { $py = @($exe.Source) + ($args[0..($args.Length - 3)]); break }
+    $launch = @()
+    if ($candidate.Length -gt 1) { $launch = $candidate[1..($candidate.Length - 1)] }
+    & $exe.Source @launch -c "import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)" 2>$null
+    if ($LASTEXITCODE -eq 0) { $pyExe = $exe.Source; $pyArgs = $launch; break }
 }
-if (-not $py) {
-    $found = (Get-Command python -ErrorAction SilentlyContinue)
+if (-not $pyExe) {
+    $found = Get-Command python -ErrorAction SilentlyContinue
     if ($found) { & $found.Source --version }
     Stop-With "Python" "No supported Python was found on PATH. Install 64-bit Python 3.10-3.13 from https://www.python.org/downloads/windows/ , tick 'Add python.exe to PATH' in the installer, then run start.cmd again."
 }
-Write-Host ("      using " + ($py -join " ") + " (" + (& $py[0] $py[1..($py.Length-1)] --version 2>&1) + ")")
+$pyVersion = (& $pyExe @pyArgs --version 2>&1) -join " "
+Write-Host "      using $pyExe $($pyArgs -join ' ') ($pyVersion)"
 
 # 2 -------------------------------------------------------------------- venv
 $venvPython = Join-Path $Root ".venv\Scripts\python.exe"
@@ -52,7 +52,7 @@ if (Test-Path $venvPython) {
     Write-Host "[2/4] Using the existing virtual environment in .venv"
 } else {
     Write-Host "[2/4] Creating the virtual environment in .venv ..."
-    & $py[0] $py[1..($py.Length-1)] -m venv .venv
+    & $pyExe @pyArgs -m venv .venv
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $venvPython)) {
         Stop-With "Creating .venv" "The virtual environment could not be created. Check that you can write in this folder, and that the Python install includes the venv module (the python.org installer does). Delete .venv if it exists and is broken, then run start.cmd again."
     }
