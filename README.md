@@ -155,6 +155,14 @@ Two notes. `--skip-network` keeps the committed network files untouched: rebuild
 the generation timestamp and the absolute paths inside the XML, so the content is identical but the
 files show as modified. The training seeds are fixed. Compare reproduced results using the same dependencies and platform.
 
+### On Windows: one command
+
+`start.cmd` at the repository root does the whole setup and run in one step: it finds Python
+3.10-3.13, creates `.venv`, installs `requirements.txt`, runs `scripts/check_environment.py`, then
+builds the replay page and opens it at http://localhost:8000/index.html. `start.cmd full` runs the
+whole pipeline instead. SUMO is a prerequisite and comes from the pinned `eclipse-sumo` wheel
+(https://eclipse.dev/sumo/); if it is missing, the script says so and stops with the reason.
+
 ### How long the commands take
 
 Wall-clock measurements on one machine: a single container with one vCPU of an AMD EPYC 9655, 1 GB of

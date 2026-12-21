@@ -149,7 +149,7 @@ def rule(slide, y, x=M, w=None, color=HAIR):
     line.line.width = Pt(0.75)
 
 
-def footer(slide, number, total=14):
+def footer(slide, number, total=15):
     rule(slide, H - 0.62, color=HAIR)
     txt(slide, M, H - 0.5, 8.0, 0.22, "Traffic signal control with four agents", size=9, color=DIM)
     txt(slide, W - M - 1.2, H - 0.5, 1.2, 0.22, f"{number} / {total}", size=9, color=DIM, align=PP_ALIGN.RIGHT)
@@ -169,10 +169,14 @@ NOTES = [
     "Say the honest part early: four agents, one shared policy, identical behaviour. The four-policy "
     "case is a separate study with its own network and rewards.",
     "Both methods pair the seeds, so every controller sees the same vehicles.",
-    "Learned controllers are 30 to 50 s per vehicle below the fixed plan. DQN leads on three "
+    "Learned controllers are 29 to 37 s per vehicle below the fixed plan. DQN leads on three "
     "profiles; on heavy demand the gap is inside the seed noise.",
     "The policy asks to switch every time. A three-line minimum-cycle controller matches it to the "
     "last decimal, so the gain is the cycle length, not adaptation.",
+    "The fourth attempt changes the action space instead of the reward: a third action skips the next "
+    "green stage, and four entries say whether the left turn it would serve has anyone waiting. "
+    "Skipping an empty left turn is worth 14.5 to 19.8 s per vehicle. PPO still never skips; DQN "
+    "skips 7.4% of decisions and beats the minimum cycle on all four profiles.",
     "Divergence is not quality: DQN disagrees and wins, the queue-pressure rule disagrees and loses.",
     "At 150 m a rule that ignores what it pushes downstream is 2.6 times worse. Four policies trained "
     "on different rewards still agree.",
@@ -278,20 +282,20 @@ def build():
     # 4 ------------------------------------------------------- RL formulation
     s = blank(prs)
     eyebrow(s, "What one agent is")
-    title(s, "Seventeen values in, two actions out")
+    title(s, "Seventeen values in, three actions out")
     cols = [
         ("Observation", "17 values", [
             "queue length on each of its four approaches",
             "accumulated waiting time on each approach",
             "its current green stage, one-hot",
             "how long that green has run",
-            "incoming and outgoing queue of both neighbours",
+            "neighbour queues; 21 values with the four left-turn queues",
         ]),
-        ("Action", "2 values", [
+        ("Action", "3 values", [
             "keep the green stage it is serving",
             "move to the next legal stage",
-            "masked during the 10 s minimum green",
-            "and during the 3 s clearance",
+            "skip the next green stage (off by default)",
+            "masked during the minimum green and the clearance",
             "one decision every 5 s",
         ]),
         ("Reward", "- (W + Q)", [
@@ -412,7 +416,7 @@ def build():
     category_axis.format.line.color.rgb = HAIR
     txt(s, M, 6.18, 7.4, 0.3, "Mean waiting time, seconds per vehicle", size=11, color=DIM)
     txt(s, 8.75, 2.3, 3.7, 3.6,
-        "The learned controllers sit 30 to 50 s per vehicle below the fixed plan, while their own "
+        "The learned controllers sit 29 to 37 s per vehicle below the fixed plan, while their own "
         "spread over five seeds is a few seconds.", size=14.5, spacing=1.25)
     txt(s, 8.75, 4.55, 3.7, 1.6,
         "DQN leads on three profiles at a matched training budget; on heavy demand the 4.4 s gap is "
@@ -466,6 +470,54 @@ def build():
         "response to traffic.", size=12.5, color=INK, spacing=1.25, italic=True)
     footer(s, 8)
 
+    # 9 ------------------------------------------------------- stage skipping
+    s = blank(prs)
+    eyebrow(s, "Fourth attempt")
+    title(s, "An action space where judgement is worth something")
+    txt(s, M, 2.3, 6.0, 2.4,
+        "The main study leaves the controller nothing to decide: the shortest legal cycle is the best "
+        "answer, so no policy can gain by reading the traffic. The fourth attempt changes the action "
+        "space instead of the reward.", size=14.5, spacing=1.25)
+    txt(s, M, 4.15, 6.0, 2.3,
+        "A third action skips the next green stage: the junction runs its yellow, then opens the stage "
+        "after the one it passed over, and the skipped stage is never green. Four more observation "
+        "entries say how many vehicles are waiting to turn left on each approach, which is what makes "
+        "the skip a judgement rather than a guess.", size=14.5, spacing=1.25)
+    rows = [("share of decisions that skip", "0.0%", "7.4%"),
+            ("decisions moved by the counterfactual probe", "0.0%", "29.5%"),
+            ("waiting, moderate, s per vehicle", "46.54", "35.15"),
+            ("beats the minimum cycle on", "0 of 4 profiles", "4 of 4 profiles")]
+    tbl = s.shapes.add_table(len(rows) + 1, 3, Inches(7.05), Inches(2.35), Inches(5.4), Inches(2.4)).table
+    heads = ("Five seeds", "PPO skip", "DQN skip")
+    for c, head in enumerate(heads):
+        cell = tbl.cell(0, c)
+        cell.text = head
+        para = cell.text_frame.paragraphs[0]
+        para.runs[0].font.size = Pt(11)
+        para.runs[0].font.name = SANS
+        para.runs[0].font.bold = True
+        para.runs[0].font.color.rgb = TERRA
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = BG
+    for r, row in enumerate(rows, start=1):
+        for c, value in enumerate(row):
+            cell = tbl.cell(r, c)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = RGBColor(0xFC, 0xF8, 0xF1) if r % 2 else BG
+            cell.text = value
+            para = cell.text_frame.paragraphs[0]
+            para.runs[0].font.size = Pt(12)
+            para.runs[0].font.name = SANS
+            para.runs[0].font.color.rgb = INK
+    txt(s, 7.05, 4.95, 5.4, 1.0,
+        "Skipping a protected left turn nobody is waiting at is worth 14.5 to 19.8 s per vehicle "
+        "against the shortest legal cycle, on every profile and every seed.",
+        size=12.5, color=INK, spacing=1.25, italic=True)
+    txt(s, 7.05, 6.05, 5.4, 0.9,
+        "The two learned policies part company here: PPO never skips, DQN does and wins. The failure "
+        "is in the learner, not in the environment.", size=12, color=DIM, spacing=1.2)
+    footer(s, 9)
+
     # 9 --------------------------------------------------------------- divergence
     s = blank(prs)
     eyebrow(s, "Independence")
@@ -514,7 +566,7 @@ def build():
         "The queue-pressure rule also disagrees, in 62.5% of instants, and it is the worst of the "
         "five. What separates them is not how often the agents disagree but whether the disagreement "
         "does anything.", size=13, color=DIM, spacing=1.25)
-    footer(s, 9)
+    footer(s, 10)
 
     # 10 ------------------------------------------------------------ coupled network
     s = blank(prs)
@@ -563,7 +615,7 @@ def build():
     txt(s, M, 5.95, 4.85, 1.0,
         "Four policies trained on four different rewards still agree: 0.0% of instants differing.",
         size=12, color=DIM, spacing=1.2, italic=True)
-    footer(s, 10)
+    footer(s, 11)
 
     # 11 --------------------------------------------------------------- explainability
     s = blank(prs)
@@ -615,7 +667,7 @@ def build():
     txt(s, 5.85, 6.2, 6.6, 0.4,
         "Eight largest entries of seventeen; mean change in the probability of switching",
         size=10.5, color=DIM)
-    footer(s, 11)
+    footer(s, 12)
 
     # 12 --------------------------------------------------------------- the page
     s = blank(prs)
@@ -635,15 +687,16 @@ def build():
         "attribution behind each one.", size=12, color=DIM, spacing=1.2)
     txt(s, 9.35, 6.15, 3.1, 0.6, "One self-contained HTML file, no libraries.",
         size=11, color=DIM, italic=True)
-    footer(s, 12)
+    footer(s, 13)
 
     # 13 ----------------------------------------------------------------- limits
     s = blank(prs)
     eyebrow(s, "Limits")
     title(s, "What this does not show")
     limits = [
-        ("Two seeds, then five", "the first comparison used two seeds; the second used five. The "
-                                 "heavy-demand ranking between PPO and DQN is inside the seed noise."),
+        ("Three seeds, then five", "the per-seed pages use seeds 42, 43 and 44; the paired comparison "
+                                   "uses five seeds, 1 to 5. The heavy-demand ranking between PPO and DQN "
+                                   "is inside the seed noise."),
         ("One coupling strength", "the coupled study uses three seeds and a single spacing of 150 m. "
                                   "It shows interaction matters, not how it scales."),
         ("Saturated policies", "the learned policies ask to switch every time, so the explanation "
@@ -656,7 +709,7 @@ def build():
         txt(s, M, y, 3.5, 0.4, head, size=16, font=SERIF)
         txt(s, M + 3.7, y, 7.9, 0.8, body, size=13.5, color=DIM, spacing=1.2)
         y += 1.15
-    footer(s, 13)
+    footer(s, 14)
 
     # 14 ------------------------------------------------------------------ close
     s = blank(prs)
@@ -677,7 +730,7 @@ def build():
         txt(s, 5.6, y + 0.08, 6.9, 1.0, body, size=13.5, color=DIM, spacing=1.25)
         y += 1.45
     txt(s, M, 6.55, 6.0, 0.4, "Thank you  ·  questions", size=14, color=TERRA, bold=True)
-    footer(s, 14)
+    footer(s, 15)
 
     # INSERT-SLIDES
     for slide, note_text in zip(prs.slides, NOTES):
